@@ -1,11 +1,11 @@
-const CACHE = "rippy-challenge-v16";
+const CACHE = "rippy-challenge-v17";
 const PRECACHE = [
   "/",
   "/index.html",
   "/styles.css",
-  "/styles.css?v=tap-roll1",
+  "/styles.css?v=no-demo1",
   "/app.js",
-  "/app.js?v=tap-roll1",
+  "/app.js?v=no-demo1",
   "/questions.js",
   "/questions.js?v=bomber-aliases1",
   "/dogs.js",

@@ -344,13 +344,6 @@ body[data-screen="stage2clear"] .app {
   margin: 0 auto;
 }
 
-#screen-title .btn-demo {
-  width: min(240px, 100%);
-  min-height: 36px;
-  margin: -12px auto 0;
-  font-size: 0.92rem;
-}
-
 @media (orientation: landscape) and (max-height: 500px) {
   #screen-title {
     min-height: calc(100dvh - 58px);
@@ -360,7 +353,6 @@ body[data-screen="stage2clear"] .app {
   #screen-title .show-title span:first-child { font-size: 1.1rem; }
   #screen-title .show-title span:last-child { font-size: 2.2rem; }
   #screen-title .btn-gold { min-height: 34px; }
-  #screen-title .btn-demo { min-height: 30px; margin-top: -4px; font-size: 0.82rem; }
 }
 
 .quiz-shell {
@@ -3297,7 +3289,6 @@ body[data-stage="bomber"] .action-buttons .btn {
   #screen-title { gap: 8px; padding: 6px max(16px, var(--safe-right)) 8px max(16px, var(--safe-left)); }
   #screen-title .show-title span:first-child { font-size: 1.05rem; }
   #screen-title .show-title span:last-child { font-size: 2.1rem; }
-  #screen-title .btn-demo { min-height: 30px; font-size: 0.8rem; }
   #screen-brief,
   .stage-clear { padding: 6px 16px; gap: 4px; }
   #screen-brief .brief-title,

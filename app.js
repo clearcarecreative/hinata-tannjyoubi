@@ -54,7 +54,6 @@
     clear: document.getElementById("screen-clear"),
     letter: document.getElementById("screen-letter"),
     start: document.getElementById("btn-start"),
-    demoTrocco: document.getElementById("btn-demo-trocco"),
     enter: document.getElementById("btn-enter"),
     enterBomber: document.getElementById("btn-enter-bomber"),
     enterTrocco: document.getElementById("btn-enter-trocco"),
@@ -2660,18 +2659,6 @@
     saveState();
   }
 
-  function startDemoTrocco() {
-    const keep = {
-      muted: state.muted,
-      volume: state.volume,
-    };
-    state = { ...defaultState(), ...keep };
-    showScreen("quiz");
-    startTrocco();
-    startLoop();
-    syncBgm();
-  }
-
   function startGame() {
     const keep = {
       muted: state.muted,
@@ -2970,14 +2957,6 @@
     ensureAudio();
     showBriefing();
   });
-  if (els.demoTrocco) {
-    els.demoTrocco.addEventListener("click", () => {
-      if (isPortraitView()) return;
-      armTroccoTiltFromGesture();
-      ensureAudio();
-      startDemoTrocco();
-    });
-  }
   els.enter.addEventListener("click", () => {
     if (isPortraitView()) return;
     armTroccoTiltFromGesture();
