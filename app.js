@@ -3160,10 +3160,32 @@
   window.addEventListener("touchend", retryTiltPermissionFromTap, true);
   window.addEventListener("pointerup", retryTiltPermissionFromTap, true);
   if ("serviceWorker" in navigator) {
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const checkForUpdate = () => {
+      navigator.serviceWorker.getRegistration().then((registration) => {
+        if (registration) registration.update().catch(() => {});
+      }).catch(() => {});
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((registration) => {
         registration.update().catch(() => {});
       }).catch(() => {});
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkForUpdate();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        window.location.reload();
+        return;
+      }
+      checkForUpdate();
     });
   }
 
