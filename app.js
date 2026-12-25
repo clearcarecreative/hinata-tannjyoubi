@@ -1812,6 +1812,7 @@
     questionKey: "",
     sawEvent: false,
     blocked: false,
+    permissionGranted: false,
   };
 
   function troccoTiltNeedsPermission() {
@@ -1835,8 +1836,9 @@
       if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
       return;
     }
-    if (troccoTiltNeedsPermission() && !troccoTilt.listening) {
-      setTroccoTiltHint("傾きを許可すると、左右に傾けて選べます");
+    if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
+      setTroccoTiltHint("傾きを許可してから、左右に傾けて選びます");
+      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       return;
     }
     if (troccoTilt.live) {
@@ -1864,14 +1866,27 @@
     return Boolean(coarse || navigator.maxTouchPoints > 0);
   }
 
+  function orientationAngle() {
+    const screenAngle = window.screen && window.screen.orientation
+      ? Number(window.screen.orientation.angle)
+      : NaN;
+    if (Number.isFinite(screenAngle)) return screenAngle;
+    const windowAngle = Number(window.orientation);
+    return Number.isFinite(windowAngle) ? windowAngle : 0;
+  }
+
   function landscapeRoll(event) {
     const beta = Number(event.beta);
     const gamma = Number(event.gamma);
-    const angle = (screen.orientation && Number(screen.orientation.angle))
-      || Number(window.orientation)
-      || 0;
+    const rawAngle = orientationAngle();
+    const angle = ((rawAngle % 360) + 360) % 360;
+    const landscape = angle === 90 || angle === 270;
+    // Spec landscape maps left-right onto beta, with gamma parked near ±90.
+    // Some phones still report visual left-right on gamma, so prefer gamma
+    // whenever it is the axis that is actually moving around center.
+    if (landscape && Number.isFinite(gamma) && Math.abs(gamma) < 55) return gamma;
     if (angle === 90 && Number.isFinite(beta)) return beta;
-    if ((angle === 270 || angle === -90) && Number.isFinite(beta)) return -beta;
+    if (angle === 270 && Number.isFinite(beta)) return -beta;
     if (Number.isFinite(gamma)) return gamma;
     if (Number.isFinite(beta)) return beta;
     return null;
@@ -1880,7 +1895,9 @@
   function paintTroccoTilt() {
     if (els.troccoCart) {
       const lean = Math.max(-10, Math.min(10, troccoTilt.roll * 0.28));
+      const shift = Math.max(-92, Math.min(92, troccoTilt.roll * 2.4));
       els.troccoCart.style.setProperty("--cart-lean", `${lean.toFixed(2)}deg`);
+      els.troccoCart.style.setProperty("--cart-x", `${shift.toFixed(1)}px`);
     }
     if (!els.troccoChoices) return;
     [...els.troccoChoices.querySelectorAll(".trocco-choice")].forEach((card, index) => {
@@ -2003,9 +2020,10 @@
   }
 
   function listenTroccoTilt() {
-    if (troccoTilt.listening) return;
-    troccoTilt.listening = true;
-    window.addEventListener("deviceorientation", onTroccoOrientation);
+    if (!troccoTilt.listening) {
+      troccoTilt.listening = true;
+      window.addEventListener("deviceorientation", onTroccoOrientation);
+    }
     if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
     refreshTroccoTiltHint();
   }
@@ -2020,58 +2038,73 @@
     clearTimeout(prepareTroccoTilt.wait);
     prepareTroccoTilt.wait = setTimeout(() => {
       if (state.stage !== "trocco" || troccoTilt.sawEvent || troccoTilt.blocked) return;
-      blockTroccoTilt();
+      if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
+        if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
+        refreshTroccoTiltHint();
+        return;
+      }
+      setTroccoTiltHint("左右に傾けて選びます");
     }, 1600);
   }
 
   function prepareTroccoTilt() {
+    const keepLive = troccoTilt.listening && troccoTilt.sawEvent && !troccoTilt.blocked;
     troccoTilt.denied = false;
     troccoTilt.blocked = false;
-    troccoTilt.live = false;
-    troccoTilt.sawEvent = false;
-    troccoTilt.roll = 0;
     troccoTilt.questionKey = "";
     clearTimeout(prepareTroccoTilt.wait);
+    if (!keepLive) {
+      troccoTilt.live = false;
+      troccoTilt.sawEvent = false;
+      troccoTilt.roll = 0;
+    }
     if (!troccoLooksLikePhone() || typeof DeviceOrientationEvent === "undefined") {
       blockTroccoTilt();
       return;
     }
-    if (troccoTiltNeedsPermission()) {
+    if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
       if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       refreshTroccoTiltHint();
-      DeviceOrientationEvent.requestPermission().then((result) => {
-        if (result === "granted") {
-          listenTroccoTilt();
-          watchTroccoTiltArrival();
-        } else if (result === "denied") {
-          blockTroccoTilt();
-        }
-      }).catch(() => {
-        if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
-        refreshTroccoTiltHint();
-      });
       return;
     }
     listenTroccoTilt();
+    if (keepLive) {
+      troccoTilt.live = true;
+      applyTroccoRoll(troccoTilt.roll);
+      refreshTroccoTiltHint();
+      return;
+    }
     watchTroccoTiltArrival();
   }
 
   async function requestTroccoTiltPermission() {
+    if (!troccoLooksLikePhone() || typeof DeviceOrientationEvent === "undefined") {
+      blockTroccoTilt();
+      return;
+    }
     if (!troccoTiltNeedsPermission()) {
+      troccoTilt.permissionGranted = true;
       listenTroccoTilt();
+      watchTroccoTiltArrival();
       return;
     }
     try {
       const result = await DeviceOrientationEvent.requestPermission();
       if (result === "granted") {
+        troccoTilt.permissionGranted = true;
+        troccoTilt.denied = false;
+        troccoTilt.blocked = false;
         listenTroccoTilt();
         watchTroccoTiltArrival();
+        if (state.stage === "trocco") renderTrocco();
         return;
       }
     } catch (error) {
       // Permission prompt can fail outside a user gesture or on unsupported browsers.
     }
-    blockTroccoTilt();
+    troccoTilt.permissionGranted = false;
+    if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
+    refreshTroccoTiltHint();
   }
 
   function currentTroccoQuestion() {
@@ -2340,6 +2373,7 @@
   function restartTroccoConditions() {
     showScreen("quiz");
     startTrocco();
+    requestTroccoTiltPermission();
     startLoop();
     syncBgm();
   }
@@ -2627,6 +2661,7 @@
       els.input.hidden = true;
       els.input.value = "";
       if (!Array.isArray(state.troccoAnswers)) state.troccoAnswers = [];
+      prepareTroccoTilt();
       renderTrocco();
       setAnswerMode(false);
       renderHud();
@@ -2705,6 +2740,7 @@
       if (isPortraitView()) return;
       ensureAudio();
       enterTroccoFromClear();
+      requestTroccoTiltPermission();
     });
   }
   els.troccoBack.addEventListener("click", () => backTrocco());
@@ -2824,6 +2860,7 @@
     els.retry.addEventListener("click", () => {
       if (isPortraitView()) return;
       retryCurrentStage();
+      if (state.stage === "trocco") requestTroccoTiltPermission();
     });
   }
   if (els.replay) {

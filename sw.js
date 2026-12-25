@@ -1,4 +1,4 @@
-const CACHE = "rippy-challenge-v7";
+const CACHE = "rippy-challenge-v8";
 const PRECACHE = [
   "/",
   "/index.html",

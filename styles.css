@@ -2901,7 +2901,7 @@ body[data-stage="bomber"] .action-buttons .btn {
     bottom: 10px;
     width: 280px;
     height: 176px;
-    transform: translateX(-50%) rotate(var(--cart-lean, 0deg));
+    transform: translateX(calc(-50% + var(--cart-x, 0px))) rotate(var(--cart-lean, 0deg));
     transform-origin: 50% 88%;
     transition: transform 80ms linear;
   }
