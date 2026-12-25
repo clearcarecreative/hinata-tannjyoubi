@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=trocco-tilt1" />
+    <link rel="stylesheet" href="styles.css?v=settings-menu1" />
   </head>
   <body data-screen="title">
     <div class="stage-bg" aria-hidden="true"></div>
@@ -59,17 +59,29 @@
         <strong>リッピーからの挑戦状</strong>
       </div>
       <div class="topbar-controls">
-        <div class="play-controls" role="group" aria-label="プレイ操作">
-          <button type="button" class="chip" id="btn-pause" disabled>中断</button>
-          <button type="button" class="chip" id="btn-resume" disabled>再開</button>
-          <button type="button" class="chip" id="btn-retry" disabled>やり直し</button>
-          <button type="button" class="chip" id="btn-end" disabled>終了</button>
-        </div>
         <p class="timer-fixed" id="timer-fixed">20秒</p>
-        <label class="volume">
-          <button type="button" class="chip" id="btn-mute" aria-pressed="false">音量オン</button>
-          <input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="音量" />
-        </label>
+        <div class="settings-wrap">
+          <button
+            type="button"
+            class="chip"
+            id="btn-settings"
+            aria-expanded="false"
+            aria-controls="settings-menu"
+            aria-haspopup="true"
+          >設定</button>
+          <div class="settings-menu" id="settings-menu" hidden role="dialog" aria-label="設定">
+            <div class="play-controls" role="group" aria-label="プレイ操作">
+              <button type="button" class="chip" id="btn-pause" disabled>中断</button>
+              <button type="button" class="chip" id="btn-resume" disabled>再開</button>
+              <button type="button" class="chip" id="btn-retry" disabled>やり直し</button>
+              <button type="button" class="chip" id="btn-end" disabled>終了</button>
+            </div>
+            <label class="volume">
+              <button type="button" class="chip" id="btn-mute" aria-pressed="false">音量オン</button>
+              <input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="音量" />
+            </label>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -379,6 +391,6 @@
 
     <script src="questions.js?v=bomber-aliases1"></script>
     <script src="dogs.js?v=failprompt2"></script>
-    <script src="app.js?v=trocco-tilt1"></script>
+    <script src="app.js?v=settings-menu1"></script>
   </body>
 </html>

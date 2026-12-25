@@ -79,6 +79,8 @@
     endOverlay: document.getElementById("btn-end-overlay"),
     mute: document.getElementById("btn-mute"),
     volume: document.getElementById("volume-slider"),
+    settings: document.getElementById("btn-settings"),
+    settingsMenu: document.getElementById("settings-menu"),
     railStage: document.getElementById("rail-stage"),
     railProgress: document.getElementById("rail-progress"),
     railScore: document.getElementById("rail-score"),
@@ -2828,9 +2830,35 @@
     }
   });
 
+  function setSettingsOpen(open) {
+    if (!els.settings || !els.settingsMenu) return;
+    els.settingsMenu.hidden = !open;
+    els.settings.setAttribute("aria-expanded", String(open));
+  }
+
+  function closeSettings() {
+    setSettingsOpen(false);
+  }
+
+  if (els.settings && els.settingsMenu) {
+    els.settings.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setSettingsOpen(els.settingsMenu.hidden);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (els.settingsMenu.hidden) return;
+      if (els.settings.contains(event.target) || els.settingsMenu.contains(event.target)) return;
+      closeSettings();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSettings();
+    });
+  }
+
   els.pause.addEventListener("click", () => {
     if (state.screen !== "quiz" || state.paused) return;
     setPaused(true);
+    closeSettings();
   });
   const resumePlay = () => {
     if (state.screen !== "quiz" || !state.paused) return;
@@ -2843,7 +2871,10 @@
     }
     if (state.phase === "countdown") els.input.disabled = true;
   };
-  els.resume.addEventListener("click", resumePlay);
+  els.resume.addEventListener("click", () => {
+    resumePlay();
+    closeSettings();
+  });
   els.resumeOverlay.addEventListener("click", resumePlay);
 
   const askEnd = () => {
@@ -2854,12 +2885,16 @@
       resetToTitle();
     });
   };
-  els.end.addEventListener("click", askEnd);
+  els.end.addEventListener("click", () => {
+    closeSettings();
+    askEnd();
+  });
   els.endOverlay.addEventListener("click", askEnd);
   if (els.retry) {
     els.retry.addEventListener("click", () => {
       if (isPortraitView()) return;
       retryCurrentStage();
+      closeSettings();
       if (state.stage === "trocco") requestTroccoTiltPermission();
     });
   }
