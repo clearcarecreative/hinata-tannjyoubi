@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#071428" />
+    <title>リッピーからの挑戦状</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=no-home-travel1" />
+  </head>
+  <body data-screen="title">
+    <div class="stage-bg" aria-hidden="true"></div>
+    <div class="studio-set" id="studio-set" hidden aria-hidden="true">
+      <div class="studio-ceiling">
+        <div class="studio-lights"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="studio-wall"></div>
+      <div class="studio-floor"></div>
+      <div class="studio-curtain studio-curtain-left"></div>
+      <div class="studio-window"><i></i><i></i><i></i><i></i></div>
+      <div class="studio-curtain studio-curtain-mid"></div>
+      <div class="studio-bed studio-bed-back">
+        <span class="studio-bed-head"></span>
+        <span class="studio-bed-rail"></span>
+      </div>
+      <div class="studio-bed studio-bed-front">
+        <span class="studio-bed-head"></span>
+        <span class="studio-bed-rail"></span>
+      </div>
+      <div class="studio-iv"></div>
+      <div class="studio-clock"><span></span></div>
+      <div class="studio-cabinet">
+        <span class="studio-books"></span>
+        <span class="studio-monitor"></span>
+      </div>
+      <div class="studio-stool"></div>
+    </div>
+    <div class="dog-cast" id="dog-cast" hidden aria-hidden="true">
+      <img class="dog-cast-img dog-cast-shiba" id="dog-shiba" alt="" />
+      <img class="dog-cast-img dog-cast-poodle" id="dog-poodle" alt="" />
+    </div>
+
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <strong>リッピーからの挑戦状</strong>
+      </div>
+      <div class="topbar-controls">
+        <div class="play-controls" role="group" aria-label="プレイ操作">
+          <button type="button" class="chip" id="btn-pause" disabled>中断</button>
+          <button type="button" class="chip" id="btn-resume" disabled>再開</button>
+          <button type="button" class="chip" id="btn-end" disabled>終了</button>
+        </div>
+        <p class="timer-fixed" id="timer-fixed">15秒</p>
+        <label class="volume">
+          <button type="button" class="chip" id="btn-mute" aria-pressed="false">音量オン</button>
+          <input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="音量" />
+        </label>
+      </div>
+    </header>
+
+    <main class="app">
+      <section id="screen-title" class="screen is-active" aria-labelledby="title-heading">
+        <h1 id="title-heading" class="show-title">
+          <span>リッピーからの</span>
+          <span>挑戦状</span>
+        </h1>
+        <button type="button" class="btn btn-gold" id="btn-start">スタート</button>
+      </section>
+
+      <section id="screen-brief" class="screen" hidden aria-labelledby="brief-heading">
+        <p class="brief-kicker">説明</p>
+        <h1 id="brief-heading" class="brief-title">リッピーからの挑戦状</h1>
+        <p class="brief-text">リッピーがひーちゃんに対して<wbr>普段から思っていることの<wbr>漢字のふりがなを<wbr>すべて答えよ</p>
+        <p class="brief-kicker">クリア条件</p>
+        <p class="brief-clear">出された漢字のふりがなを、すべて答えること。そのあと、ファイブボンバーが3問出ます。</p>
+        <button type="button" class="btn btn-gold" id="btn-enter">漢字ステージへ</button>
+      </section>
+
+      <section id="screen-quiz" class="screen quiz-shell" hidden>
+        <aside class="rail" id="rail">
+          <p class="rail-stage" id="rail-stage">STAGE 1: TOURS</p>
+          <p class="rail-progress" id="rail-progress">1 / 5</p>
+          <p class="rail-score">SCORE <strong id="rail-score">0</strong></p>
+          <p class="rail-used" id="rail-used">USED —</p>
+          <div class="tour-lamps" id="tour-lamps" aria-hidden="true"></div>
+          <div class="timer-block" id="timer-block">
+            <span class="timer-label" id="timer-label">残り</span>
+            <strong class="timer-value" id="timer-value">15</strong>
+            <div class="time-bar" id="time-bar" hidden>
+              <div class="time-bar-fill" id="time-bar-fill"></div>
+              <div class="beat-markers" id="beat-markers"></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="center-stage">
+          <div class="banner" id="stage-banner" hidden></div>
+          <article class="board" id="question-board" data-batch="respect">
+            <p class="board-kicker" id="board-kicker">この漢字の読みは？</p>
+            <p class="category-pill" id="category-pill">尊敬</p>
+            <p class="prompt" id="prompt-text"></p>
+            <ol class="bomber-slots" id="bomber-slots" hidden></ol>
+            <p class="target-word" id="target-word"></p>
+            <p class="kanji-countdown" id="kanji-countdown" hidden aria-live="assertive">3</p>
+            <div class="smash-stage" id="smash-stage" hidden>
+              <div class="set-graphics" aria-hidden="true">
+                <span class="set-bug set-bug-left">ひなた誕生祭<br />漢字の読み</span>
+                <span class="set-bug set-bug-right">読みをボードへ<br />誕生日スペシャル</span>
+                <span class="set-bug set-bug-bottom">ひなた<br />誕生祭</span>
+              </div>
+              <div class="contestant" aria-hidden="true">
+                <span class="contestant-hair"></span>
+                <span class="contestant-head">
+                  <i class="contestant-brow contestant-brow-left"></i>
+                  <i class="contestant-brow contestant-brow-right"></i>
+                  <i class="contestant-eye contestant-eye-left"></i>
+                  <i class="contestant-eye contestant-eye-right"></i>
+                  <i class="contestant-mouth"></i>
+                </span>
+                <span class="contestant-neck"></span>
+                <span class="contestant-shoulder"></span>
+                <span class="contestant-body"></span>
+                <span class="contestant-pants"></span>
+                <span class="contestant-arm contestant-arm-left"></span>
+                <span class="contestant-arm contestant-arm-right"></span>
+              </div>
+              <div class="smash-board" id="smash-board">
+                <div class="smash-board-face">
+                  <p class="board-reading" id="board-reading" aria-live="polite"></p>
+                </div>
+                <span class="shard shard-a"></span>
+                <span class="shard shard-b"></span>
+                <span class="shard shard-c"></span>
+                <span class="shard shard-d"></span>
+              </div>
+              <p class="penalty-stamp" id="penalty-stamp" hidden>バカじゃん</p>
+              <div class="studio-cart" aria-hidden="true">
+                <span class="studio-cart-shadow"></span>
+                <span class="studio-cart-deck"></span>
+                <span class="studio-cart-body"></span>
+                <span class="studio-cart-rail"></span>
+                <span class="studio-cart-front"></span>
+                <span class="studio-cart-wheel studio-cart-wheel-left"></span>
+                <span class="studio-cart-wheel studio-cart-wheel-right"></span>
+                <span class="studio-cart-hub studio-cart-hub-left"></span>
+                <span class="studio-cart-hub studio-cart-hub-right"></span>
+                <span class="studio-cart-lamp studio-cart-lamp-left"></span>
+                <span class="studio-cart-lamp studio-cart-lamp-right"></span>
+              </div>
+            </div>
+            <div class="check-steps" id="check-steps" hidden>
+              <p class="verdict" id="verdict"></p>
+              <p class="step step-ruby" id="step-ruby" hidden></p>
+              <p class="step step-reading" id="step-reading" hidden></p>
+              <p class="step step-meaning" id="step-meaning" hidden></p>
+              <p class="step step-comment" id="step-comment" hidden></p>
+            </div>
+          </article>
+
+          <div class="bomber-set" id="bomber-set" hidden>
+            <div class="bomber-pipes" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="bomber-bomb" id="bomber-bomb" aria-hidden="true">
+              <span class="bomber-bomb-fuse"></span>
+              <span class="bomber-bomb-body">
+                <strong id="bomber-bomb-count">30</strong>
+              </span>
+            </div>
+            <div class="bomber-seats" id="bomber-seats">
+              <div class="bomber-seat"><img src="assets/dogs/shiba-back.png" alt=""><span class="bomber-chair"></span></div>
+              <div class="bomber-seat"><img src="assets/dogs/poodle-back.png" alt=""><span class="bomber-chair"></span></div>
+              <div class="bomber-seat"><img src="assets/dogs/shiba-back.png" alt=""><span class="bomber-chair"></span></div>
+              <div class="bomber-seat"><img src="assets/dogs/poodle-back.png" alt=""><span class="bomber-chair"></span></div>
+              <div class="bomber-seat"><img src="assets/dogs/shiba-back.png" alt=""><span class="bomber-chair"></span></div>
+            </div>
+            <p class="bomber-penalty" id="bomber-penalty" hidden>バカじゃん</p>
+            <div class="bomber-boom" id="bomber-boom" hidden>
+              <span>GAME OVER</span>
+            </div>
+            <div class="bomber-reveal" id="bomber-reveal" hidden>
+              <p class="bomber-reveal-kicker">クリア！</p>
+              <p class="bomber-reveal-title">他にもこんな答えもありました</p>
+              <ul class="bomber-reveal-list" id="bomber-reveal-list"></ul>
+            </div>
+          </div>
+
+          <article class="board trocco-board" id="trocco-board" hidden>
+            <div class="trocco-scene">
+              <div class="trocco-tunnel" aria-hidden="true"></div>
+              <div class="trocco-rails" aria-hidden="true"><i></i><i></i></div>
+              <div class="trocco-cart" id="trocco-cart">
+                <img class="trocco-dog trocco-dog-shiba" src="assets/dogs/shiba-sit.png" alt="柴犬" />
+                <img class="trocco-dog trocco-dog-poodle" src="assets/dogs/poodle-sit.png" alt="プードル" />
+                <span class="trocco-cart-body" aria-hidden="true"></span>
+                <span class="trocco-cart-rim" aria-hidden="true"></span>
+                <span class="trocco-wheel trocco-wheel-left" aria-hidden="true"></span>
+                <span class="trocco-wheel trocco-wheel-right" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="trocco-play" id="trocco-play">
+              <div class="trocco-head">
+                <p class="board-kicker">FINAL TROCCO</p>
+                <p class="trocco-badge" id="trocco-badge" hidden>国内プラン</p>
+                <p class="trocco-step" id="trocco-step">1 / 6</p>
+                <p class="trocco-timer" id="trocco-timer">15</p>
+              </div>
+              <p class="trocco-prompt" id="trocco-prompt"></p>
+              <p class="trocco-tilt-block" id="trocco-tilt-block" hidden>このステージは、スマホを左右に傾けて選びます。</p>
+              <div class="trocco-choices" id="trocco-choices"></div>
+              <div class="trocco-nav">
+                <button type="button" class="btn btn-ghost" id="btn-trocco-back" hidden>戻る</button>
+                <div class="trocco-tilt">
+                  <p class="trocco-tilt-hint" id="trocco-tilt-hint">左右に傾けて選びます</p>
+                  <button type="button" class="btn btn-ghost" id="btn-tilt-permission" hidden>傾きを許可</button>
+                </div>
+              </div>
+            </div>
+            <div class="trocco-telop" id="trocco-telop" hidden></div>
+            <div class="trocco-ticket" id="trocco-ticket" hidden></div>
+          </article>
+        </section>
+
+        <aside class="side-panel" id="side-panel">
+          <p class="side-title">操作</p>
+          <p class="side-note" id="side-note">読みをひらがなで入力して回答します。</p>
+        </aside>
+      </section>
+
+      <section id="screen-clear" class="screen" hidden aria-labelledby="clear-heading">
+        <article class="pass-ticket" id="pass-ticket">
+          <div class="pass-stub">
+            <p class="pass-kicker">BIRTHDAY TRIP</p>
+            <p class="pass-passenger">PASSENGER　ひなた</p>
+            <p class="pass-route" id="pass-route">国内プラン</p>
+            <p class="pass-theme-label">テーマ</p>
+            <p class="pass-theme" id="pass-theme">
+              <span id="pass-theme-a"></span>
+              <span class="pass-theme-sep"> × </span>
+              <span id="pass-theme-b"></span>
+            </p>
+            <p class="pass-code">HBD · HINATA</p>
+            <p class="pass-barcode" aria-hidden="true"></p>
+          </div>
+          <div class="pass-main">
+            <p class="pass-main-kicker">CLEAR</p>
+            <h1 id="clear-heading" class="pass-title">ひなた専用・旅行プレゼント確定チケット</h1>
+            <p class="pass-theme-line"><span>テーマ</span> <strong id="pass-theme-main"></strong></p>
+            <div class="pass-presents">
+              <p class="pass-present"><span>旅行プレゼント</span><strong id="pass-trip-present"></strong></p>
+              <p class="pass-present pass-present-carton">
+                <img src="assets/presents/cigarette-carton.png" alt="タバコのカートン" />
+                <span>タバコのカートン</span>
+              </p>
+            </div>
+            <p class="pass-deadline">旅行の期限　来年の誕生日まで</p>
+            <ol class="pass-conditions" id="pass-conditions"></ol>
+            <div class="pass-footer">
+              <p class="pass-wish" id="pass-wish">お誕生日おめでとう、ひなた。今年も、たくさん笑おうね。</p>
+              <p class="pass-note">このチケットは、希望した旅行プランの記録です。実際の予約・手配は別途行います。</p>
+            </div>
+          </div>
+        </article>
+        <div class="pass-actions">
+          <button type="button" class="btn btn-gold" id="btn-open-letter">手紙</button>
+          <button type="button" class="btn btn-gold" id="btn-redo-conditions">条件をやり直す</button>
+          <button type="button" class="btn btn-ghost" id="btn-redo-all">最初からやり直す</button>
+        </div>
+      </section>
+
+      <section id="screen-letter" class="screen" hidden aria-labelledby="letter-heading">
+        <article class="letter-sheet">
+          <p class="letter-kicker">LETTER</p>
+          <h1 id="letter-heading">ひなたへ</h1>
+          <p class="letter-body" id="letter-body">ひーちゃんお誕生日おめでとう！！！
+なんとかクリアできたんだね。出来ないまま読まれないと思ってなかったよ。
+きっとひなたはバカだから何回もやり直したんだろうねwwwwwwwwwwww
+ひなたとは昔から知っているけどまさか付き合うとは思いませんでした。
+僕はひなたと付き合えて幸せ者だと思う一方、やっぱしこの関係性は頭おかしいと思うことが多々ありますが、この関係を不思議に思わないくらい、沢山一緒の時間を過ごしたいと心から思っているよ。
+時間もろくに守れない僕ですが、今後もよろしくね！
+これからも面倒見てやるよ
+製作者　りっぴーより</p>
+        </article>
+        <div class="pass-actions">
+          <button type="button" class="btn btn-ghost" id="btn-letter-back">チケットへ戻る</button>
+        </div>
+      </section>
+    </main>
+
+    <form class="action-bar" id="action-bar" hidden autocomplete="off">
+      <label class="sr-only" for="answer-input">読みをひらがなで入力</label>
+      <input
+        id="answer-input"
+        name="answer"
+        type="text"
+        maxlength="20"
+        placeholder="ひらがなで入力"
+        inputmode="text"
+        lang="ja"
+        enterkeyhint="send"
+      />
+      <div class="action-buttons">
+        <button type="submit" class="btn btn-gold" id="btn-submit">回答する</button>
+        <button type="button" class="btn btn-gold" id="btn-next" hidden>次へ</button>
+      </div>
+    </form>
+
+    <div class="overlay" id="pause-overlay" hidden>
+      <p>中断中</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-gold" id="btn-resume-overlay">再開</button>
+        <button type="button" class="btn btn-ghost" id="btn-end-overlay">終了</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="confirm-overlay" hidden>
+      <p id="confirm-text">終了しますか？</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-gold" id="btn-confirm-yes">はい</button>
+        <button type="button" class="btn btn-ghost" id="btn-confirm-no">いいえ</button>
+      </div>
+    </div>
+
+    <div class="flash" id="timeup-flash" hidden>TIME UP</div>
+
+    <div class="fail-answer" id="fail-answer" hidden>
+      <p class="fail-answer-kicker" id="fail-answer-kicker">TIME UP</p>
+      <p class="fail-answer-title" id="fail-answer-title">正解の読み</p>
+      <p class="fail-answer-reading" id="fail-answer-reading"></p>
+      <ul class="fail-answer-list" id="fail-answer-list"></ul>
+    </div>
+
+    <div class="rotate-lock" id="rotate-lock" hidden>
+      <p class="rotate-lock-icon" aria-hidden="true">↻</p>
+      <p class="rotate-lock-title">画面を横向きにしてください</p>
+      <p class="rotate-lock-note">このゲームは横画面専用です</p>
+    </div>
+
+    <script src="questions.js?v=trocco-cards1"></script>
+    <script src="dogs.js?v=failprompt2"></script>
+    <script src="app.js?v=no-demo1"></script>
+  </body>
+</html>
