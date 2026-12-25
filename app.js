@@ -315,13 +315,31 @@
   }
 
   function isPortraitView() {
-    return window.innerHeight > window.innerWidth;
+    if (window.matchMedia("(orientation: portrait)").matches) return true;
+    if (window.matchMedia("(orientation: landscape)").matches) return false;
+    const orientationType = window.screen && window.screen.orientation && window.screen.orientation.type;
+    if (orientationType) return orientationType.startsWith("portrait");
+    const width = window.screen && window.screen.width ? window.screen.width : window.innerWidth;
+    const height = window.screen && window.screen.height ? window.screen.height : window.innerHeight;
+    return height > width;
   }
 
   function placeActionBar() {
-    const landscape = window.matchMedia("(orientation: landscape)").matches;
-    if (landscape && !answerStage()) els.sidePanel.appendChild(els.form);
-    else document.body.appendChild(els.form);
+    const landscape = !isPortraitView();
+    const parent = landscape && !answerStage() ? els.sidePanel : document.body;
+    if (els.form.parentElement === parent) return;
+    const keepFocus = document.activeElement === els.input;
+    const start = els.input.selectionStart;
+    const end = els.input.selectionEnd;
+    parent.appendChild(els.form);
+    if (keepFocus && !els.input.disabled && !els.input.hidden) {
+      els.input.focus({ preventScroll: true });
+      try {
+        if (Number.isFinite(start) && Number.isFinite(end)) els.input.setSelectionRange(start, end);
+      } catch {
+        /* ignore unsupported selection restore */
+      }
+    }
   }
 
   function syncPortraitLock() {
@@ -2582,8 +2600,16 @@
 
   window.addEventListener("resize", syncPortraitLock);
   window.addEventListener("orientationchange", syncPortraitLock);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncPortraitLock);
+  }
   window.addEventListener("pointerdown", unlockBgm);
   window.addEventListener("keydown", unlockBgm);
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
 
   renderBeats();
   publishBgmDebug();

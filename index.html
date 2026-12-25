@@ -2,17 +2,25 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#071428" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="googlebot" content="noindex, nofollow, noarchive" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="挑戦状" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>リッピーからの挑戦状</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=no-home-travel1" />
+    <link rel="stylesheet" href="styles.css?v=keyboard-pwa1" />
   </head>
   <body data-screen="title">
     <div class="stage-bg" aria-hidden="true"></div>
@@ -304,6 +312,10 @@
         inputmode="text"
         lang="ja"
         enterkeyhint="send"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
       />
       <div class="action-buttons">
         <button type="submit" class="btn btn-gold" id="btn-submit">回答する</button>
@@ -344,6 +356,6 @@
 
     <script src="questions.js?v=trocco-cards1"></script>
     <script src="dogs.js?v=failprompt2"></script>
-    <script src="app.js?v=no-demo1"></script>
+    <script src="app.js?v=keyboard-pwa1"></script>
   </body>
 </html>
