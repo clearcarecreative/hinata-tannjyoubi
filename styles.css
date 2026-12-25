@@ -1589,14 +1589,11 @@ body[data-room="dog"] .board:not(.is-checking) .target-word {
   line-height: 1;
   text-align: center;
   letter-spacing: 0.04em;
-  text-shadow:
-    0 4px 0 #1a1210,
-    3px 0 0 #1a1210,
-    -3px 0 0 #1a1210,
-    0 -3px 0 #1a1210,
-    2px 2px 0 #1a1210,
-    -2px 2px 0 #1a1210,
-    0 8px 14px rgba(20, 10, 8, 0.28);
+  -webkit-text-fill-color: #fffdf6;
+  -webkit-text-stroke: 0.07em #000;
+  paint-order: stroke fill;
+  text-shadow: none;
+  filter: none;
   transform-origin: center top;
 }
 
