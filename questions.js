@@ -253,6 +253,12 @@ window.BOMBER_QUESTIONS = [
       { show: "貫徹", reading: "かんてつ" },
       { show: "愛嬌", reading: "あいきょう" },
       { show: "信頼", reading: "しんらい" },
+      { show: "元気", reading: "げんき" },
+      { show: "笑顔", reading: "えがお" },
+      { show: "努力", reading: "どりょく" },
+      { show: "友情", reading: "ゆうじょう" },
+      { show: "正直", reading: "しょうじき" },
+      { show: "活発", reading: "かっぱつ" },
     ],
   },
   {
