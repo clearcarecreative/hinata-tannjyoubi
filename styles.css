@@ -3116,8 +3116,11 @@ body[data-stage="bomber"] .action-buttons .btn {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    pointer-events: none;
-    cursor: default;
+    pointer-events: auto;
+    cursor: pointer;
+    font: inherit;
+    appearance: none;
+    -webkit-appearance: none;
   }
   .trocco-tilt-block {
     margin: 0;

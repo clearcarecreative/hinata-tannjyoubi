@@ -1829,6 +1829,9 @@
     blocked: false,
     permissionGranted: false,
     permissionAsked: false,
+    baseBeta: null,
+    baseGamma: null,
+    baseMotion: null,
   };
 
   function isStandaloneDisplay() {
@@ -1870,18 +1873,18 @@
     const blocked = troccoTilt.blocked;
     if (els.troccoTiltBlock) els.troccoTiltBlock.hidden = !blocked;
     if (blocked) {
-      setTroccoTiltHint("スマホを傾けて選びます");
+      setTroccoTiltHint("カードをタップして選びます");
       return;
     }
     if (troccoTilt.live) {
       const question = currentTroccoQuestion();
       const three = Boolean(question && question.choices.length === 3);
       setTroccoTiltHint(three
-        ? "左で左、右で右。まんなかは傾けて戻して待つ"
-        : "左右に傾けて選び、少し待つと決定します");
+        ? "タップするか、左で左、右で右。まんなかは傾けて戻して待つ"
+        : "カードをタップするか、左右に傾けて選びます");
       return;
     }
-    setTroccoTiltHint("左右に傾けて選びます");
+    setTroccoTiltHint("カードをタップするか、左右に傾けて選びます");
   }
 
   function blockTroccoTilt() {
@@ -1938,25 +1941,36 @@
     return viewLandscape ? 90 : 0;
   }
 
+  function signedLandscapeBeta(beta, gamma, angle) {
+    if (angle === 270) return -beta;
+    if (angle === 90) return beta;
+    if (Number.isFinite(gamma) && gamma <= -55) return -beta;
+    return beta;
+  }
+
   function landscapeRoll(event) {
     const beta = Number(event.beta);
     const gamma = Number(event.gamma);
     const angle = orientationAngle();
     const landscape = !isPortraitView() || angle === 90 || angle === 270;
-    // Spec landscape maps left-right onto beta, with gamma parked near ±90.
-    // Some phones still report visual left-right on gamma, so prefer gamma
-    // whenever it is the axis that is actually moving around center.
-    if (landscape && Number.isFinite(gamma) && Math.abs(gamma) < 55) return gamma;
-    if (landscape && Number.isFinite(beta)) {
-      if (angle === 270) return -beta;
-      if (angle === 90) return beta;
-      if (Number.isFinite(gamma) && gamma <= -55) return -beta;
-      return beta;
+    if (!landscape) {
+      if (Number.isFinite(gamma)) return gamma;
+      if (Number.isFinite(beta)) return beta;
+      return null;
     }
-    if (angle === 90 && Number.isFinite(beta)) return beta;
-    if (angle === 270 && Number.isFinite(beta)) return -beta;
-    if (Number.isFinite(gamma)) return gamma;
-    if (Number.isFinite(beta)) return beta;
+    if (troccoTilt.baseBeta == null && Number.isFinite(beta)) troccoTilt.baseBeta = beta;
+    if (troccoTilt.baseGamma == null && Number.isFinite(gamma)) troccoTilt.baseGamma = gamma;
+    const dBeta = Number.isFinite(beta) && troccoTilt.baseBeta != null ? beta - troccoTilt.baseBeta : 0;
+    const dGamma = Number.isFinite(gamma) && troccoTilt.baseGamma != null ? gamma - troccoTilt.baseGamma : 0;
+    const gammaParked = Number.isFinite(gamma) && Math.abs(gamma) >= 55;
+    // Use the axis that actually moved from the holding position. Some phones
+    // keep gamma near 0 in landscape and put left-right on beta; others park
+    // gamma near ±90. Absolute gamma near 0 is not "no tilt".
+    if (!gammaParked && Math.abs(dGamma) >= Math.abs(dBeta) && Math.abs(dGamma) >= 1) {
+      return dGamma;
+    }
+    if (Number.isFinite(beta)) return signedLandscapeBeta(dBeta, gamma, angle);
+    if (Number.isFinite(gamma)) return dGamma;
     return null;
   }
 
@@ -1966,8 +1980,9 @@
     const x = Number(gravity.x);
     const y = Number(gravity.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (!troccoTilt.baseMotion) troccoTilt.baseMotion = { x, y };
     const landscape = !isPortraitView();
-    const axis = landscape ? y : x;
+    const axis = landscape ? y - troccoTilt.baseMotion.y : x - troccoTilt.baseMotion.x;
     const angle = orientationAngle();
     const signed = landscape && angle === 270 ? -axis : axis;
     return Math.max(-45, Math.min(45, signed * 6));
@@ -2140,6 +2155,9 @@
     const keepLive = troccoTilt.listening && troccoTilt.sawEvent && !troccoTilt.blocked;
     troccoTilt.blocked = false;
     troccoTilt.questionKey = "";
+    troccoTilt.baseBeta = null;
+    troccoTilt.baseGamma = null;
+    troccoTilt.baseMotion = null;
     clearTimeout(prepareTroccoTilt.wait);
     if (!keepLive) {
       troccoTilt.live = false;
@@ -2304,7 +2322,8 @@
       const choices = question ? question.choices : [];
       els.troccoChoices.dataset.count = String(choices.length);
       choices.forEach((choice) => {
-        const card = document.createElement("div");
+        const card = document.createElement("button");
+        card.type = "button";
         card.className = "trocco-choice";
         card.dataset.choiceId = choice.id;
         const image = document.createElement("img");
@@ -2314,6 +2333,11 @@
         label.textContent = choice.label;
         card.append(image, label);
         if (answer && answer.choiceId === choice.id) card.classList.add("is-selected");
+        card.addEventListener("click", () => {
+          if (state.stage !== "trocco" || state.paused || isPortraitView()) return;
+          if (state.troccoAnswers[state.troccoIndex]) return;
+          chooseTrocco(choice.id, false);
+        });
         els.troccoChoices.appendChild(card);
       });
     }
@@ -2325,7 +2349,7 @@
     }
     paintTroccoTilt();
     if (els.troccoBack) {
-      const canBack = state.troccoIndex > 0 && troccoTiltReady();
+      const canBack = state.troccoIndex > 0;
       els.troccoBack.hidden = !canBack;
       els.troccoBack.disabled = !canBack;
     }
@@ -2383,7 +2407,6 @@
 
   function chooseTrocco(choiceId, auto) {
     if (state.stage !== "trocco" || state.phase === "ticket" || state.phase === "clear" || state.paused || isPortraitView()) return;
-    if (!auto && !troccoTiltReady()) return;
     const question = currentTroccoQuestion();
     const choice = question && question.choices.find((item) => item.id === choiceId);
     if (!choice) return;
@@ -2439,7 +2462,6 @@
 
   function autoPickTrocco() {
     if (state.stage !== "trocco" || state.phase === "ticket" || state.phase === "clear") return;
-    if (!troccoTiltReady()) return;
     if (state.troccoAnswers[state.troccoIndex]) return;
     const choice = troccoRecommendChoice(currentTroccoQuestion());
     if (choice) chooseTrocco(choice.id, true);
@@ -2739,7 +2761,7 @@
           state.bomberLeftMs = 0;
           timeoutToHome();
         }
-      } else if (state.stage === "trocco" && state.phase !== "ticket" && troccoTiltReady()) {
+      } else if (state.stage === "trocco" && state.phase !== "ticket") {
         state.troccoLeftMs -= delta;
         if (state.troccoLeftMs <= 0) {
           state.troccoLeftMs = 0;
@@ -3139,7 +3161,9 @@
   window.addEventListener("pointerup", retryTiltPermissionFromTap, true);
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((registration) => {
+        registration.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 
