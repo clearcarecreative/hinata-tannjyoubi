@@ -1303,7 +1303,6 @@
     els.sideNote.textContent = "漢字でもひらがなでも回答できます。順番は自由で、同じ答えは使えません。";
     renderHud();
     saveState();
-    if (!state.paused) els.input.focus();
   }
 
   function beginBomberCountdown() {
@@ -1476,7 +1475,6 @@
     state.phase = "answer";
     setAnswerMode(true);
     setPlayButtonsEnabled(true);
-    if (!state.paused && state.stage === "bomber") els.input.focus();
     saveState();
   }
 
@@ -1790,7 +1788,6 @@
       setPlayButtonsEnabled(true);
       renderHud();
       saveState();
-      if (!state.paused) els.input.focus();
     });
     els.boardReading.textContent = answer.show;
     els.boardReading.dataset.len = String(answer.show.length);
@@ -2695,7 +2692,6 @@
     if (state.phase !== "answer" || state.paused || isPortraitView()) return;
     els.input.value = state.stage === "bomber" ? bomberAnswerOnly(els.input.value) : hiraganaOnly(els.input.value);
     if (!(state.stage === "bomber" ? bomberShowKey(els.input.value) : normalizeAnswer(els.input.value))) {
-      if (state.stage === "bomber") els.input.focus();
       return;
     }
     if (state.stage === "bomber") {
@@ -2757,7 +2753,6 @@
         if (state.phase === "check" && !state.paused && !isPortraitView()) advanceCheck(false);
       }, 850);
     }
-    if (state.phase === "answer" && state.stage === "bomber") els.input.focus();
     if (state.phase === "countdown") els.input.disabled = true;
   };
   els.resume.addEventListener("click", resumePlay);
