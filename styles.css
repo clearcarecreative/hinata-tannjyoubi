@@ -834,6 +834,13 @@ body[data-room="dog"] .board:not(.is-checking) .target-word {
   font-size: 0.95rem;
   font-weight: 800;
 }
+.fail-answer .btn {
+  min-width: 168px;
+  margin-top: 10px;
+}
+body.is-timeout .topbar {
+  z-index: 13;
+}
 
 #pause-overlay { z-index: 9; }
 #confirm-overlay {
@@ -3427,6 +3434,11 @@ body[data-stage="bomber"] .action-buttons .btn {
   }
   .fail-answer-reading { font-size: 2rem; }
   .fail-answer-list li { font-size: 0.78rem; padding: 3px 8px; }
+  .fail-answer .btn {
+    min-width: 140px;
+    min-height: 40px;
+    margin-top: 6px;
+  }
   body[data-stage="bomber"] .board.is-countdown .kanji-countdown {
     top: 34%;
     font-size: 4.2rem;

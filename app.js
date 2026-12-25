@@ -1091,14 +1091,24 @@
     els.board.classList.add(kind);
   }
 
+  function isTimeoutFail() {
+    return state.timeoutHome || state.phase === "timeout";
+  }
+
+  function syncTimeoutChrome() {
+    document.body.classList.toggle("is-timeout", state.screen === "quiz" && isTimeoutFail());
+  }
+
   function syncPlayButtons() {
     const inQuiz = state.screen === "quiz";
-    els.pause.disabled = !inQuiz || state.paused;
+    const failed = isTimeoutFail();
+    els.pause.disabled = !inQuiz || state.paused || failed;
     els.resume.disabled = !inQuiz || !state.paused;
-    if (els.retry) els.retry.disabled = !inQuiz || state.timeoutHome || state.phase === "timeout";
+    if (els.retry) els.retry.disabled = !inQuiz || !failed;
     els.end.disabled = !inQuiz;
     if (els.resumeOverlay) els.resumeOverlay.disabled = !inQuiz || !state.paused;
     if (els.endOverlay) els.endOverlay.disabled = !inQuiz;
+    syncTimeoutChrome();
   }
 
   function setPaused(paused) {
@@ -1501,6 +1511,7 @@
     if (els.failAnswer) els.failAnswer.hidden = true;
     if (els.failAnswerList) els.failAnswerList.innerHTML = "";
     if (els.failAnswerReading) els.failAnswerReading.textContent = "";
+    if (els.retry) els.retry.hidden = true;
   }
 
   function showFailAnswer() {
@@ -1527,6 +1538,11 @@
       els.failAnswerReading.hidden = false;
       els.failAnswerReading.textContent = q ? q.reading : "";
     }
+    if (els.retry) {
+      els.retry.hidden = false;
+      els.retry.disabled = false;
+    }
+    syncPlayButtons();
   }
 
   function timeoutToHome() {
@@ -1551,15 +1567,11 @@
     syncBgm();
     saveState();
     const flashWait = prefersReducedMotion() ? 400 : state.stage === "bomber" ? 1200 : 800;
-    const answerWait = prefersReducedMotion() ? 1800 : state.stage === "bomber" ? 4800 : 2800;
     clearTimeout(failAnswerTimer);
     failAnswerTimer = setTimeout(() => {
       showFailAnswer();
-      failAnswerTimer = setTimeout(() => {
-        hideFailAnswer();
-        resetToTitle();
-      }, answerWait);
     }, flashWait);
+    syncPlayButtons();
   }
 
   function revealCheck(correct, timeUp) {
@@ -2465,13 +2477,14 @@
     els.flash.hidden = true;
     hideFailAnswer();
     showScreen("title");
+    syncTimeoutChrome();
     syncBgm();
     saveState();
   }
 
   function retryCurrentStage() {
     if (state.screen !== "quiz") return;
-    if (state.timeoutHome || state.phase === "timeout") return;
+    if (!isTimeoutFail()) return;
     const stage = state.stage;
     if (stage !== "tours" && stage !== "bomber" && stage !== "trocco") return;
 
@@ -2515,6 +2528,7 @@
       startTrocco();
     }
     startLoop();
+    syncPlayButtons();
     syncBgm();
     saveState();
   }
@@ -2644,7 +2658,20 @@
       return;
     }
     if (state.phase === "timeout" || state.timeoutHome) {
-      resetToTitle();
+      showScreen("quiz");
+      if (state.stage === "bomber") renderBomberQuestion(false);
+      else {
+        showQuestionShell();
+        revealKanji(false);
+      }
+      els.flash.hidden = true;
+      if (els.bomberBoom) els.bomberBoom.hidden = true;
+      els.input.disabled = true;
+      els.submit.disabled = true;
+      showFailAnswer();
+      syncPlayButtons();
+      startLoop();
+      syncBgm();
       return;
     }
     if (state.screen === "letter") {
@@ -2891,11 +2918,11 @@
   });
   els.endOverlay.addEventListener("click", askEnd);
   if (els.retry) {
+    els.retry.hidden = true;
     els.retry.addEventListener("click", () => {
       if (isPortraitView()) return;
       retryCurrentStage();
       closeSettings();
-      if (state.stage === "trocco") requestTroccoTiltPermission();
     });
   }
   if (els.replay) {

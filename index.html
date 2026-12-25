@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=settings-menu1" />
+    <link rel="stylesheet" href="styles.css?v=retry-on-fail1" />
   </head>
   <body data-screen="title">
     <div class="stage-bg" aria-hidden="true"></div>
@@ -73,7 +73,6 @@
             <div class="play-controls" role="group" aria-label="プレイ操作">
               <button type="button" class="chip" id="btn-pause" disabled>中断</button>
               <button type="button" class="chip" id="btn-resume" disabled>再開</button>
-              <button type="button" class="chip" id="btn-retry" disabled>やり直し</button>
               <button type="button" class="chip" id="btn-end" disabled>終了</button>
             </div>
             <label class="volume">
@@ -381,6 +380,7 @@
       <p class="fail-answer-title" id="fail-answer-title">正解の読み</p>
       <p class="fail-answer-reading" id="fail-answer-reading"></p>
       <ul class="fail-answer-list" id="fail-answer-list"></ul>
+      <button type="button" class="btn btn-gold" id="btn-retry" hidden>やり直し</button>
     </div>
 
     <div class="rotate-lock" id="rotate-lock" hidden>
@@ -391,6 +391,6 @@
 
     <script src="questions.js?v=bomber-aliases1"></script>
     <script src="dogs.js?v=failprompt2"></script>
-    <script src="app.js?v=settings-menu1"></script>
+    <script src="app.js?v=retry-on-fail1"></script>
   </body>
 </html>
