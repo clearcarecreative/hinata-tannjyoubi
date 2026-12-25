@@ -1700,20 +1700,24 @@
     return bomberOkuriganaNear(given, expected);
   }
 
-  function findBomberAnswer(input) {
-    const q = currentBomberQuestion();
-    if (!q) return null;
-    const givenShow = bomberShowKey(input);
-    const givenReading = bomberReadingKey(input);
-    if (!givenShow && !givenReading) return null;
-    const keyed = q.answers.map((answer) => ({
+  function bomberKeyedForms(answer, forms) {
+    return forms.map((form) => ({
       answer,
-      showKey: bomberShowKey(answer.show),
-      readingKey: bomberReadingKey(answer.reading),
+      showKey: bomberShowKey(form.show),
+      readingKey: bomberReadingKey(form.reading),
     }));
-    const exact = keyed.find((item) => item.showKey === givenShow || item.readingKey === givenReading);
-    if (exact) return exact.answer;
+  }
 
+  function bomberUniqueAnswer(hits) {
+    const readings = [...new Set(hits.map((item) => item.reading))];
+    return readings.length === 1 ? hits[0] : null;
+  }
+
+  function findBomberExact(keyed, givenShow, givenReading) {
+    return bomberUniqueAnswer(keyed.filter((item) => item.showKey === givenShow || item.readingKey === givenReading).map((item) => item.answer));
+  }
+
+  function findBomberNear(keyed, givenShow, givenReading) {
     const candidates = keyed.flatMap((item) => {
       const keys = item.showKey === item.readingKey ? [item.readingKey] : [item.showKey, item.readingKey];
       return keys.map((key) => ({
@@ -1736,9 +1740,28 @@
     const closestAnswers = [
       ...new Set(candidates.filter((item) => levenshtein(item.given, item.key) === closestDist).map((item) => item.answer.reading)),
     ];
-    if (closestAnswers.length !== 1) return null;
-    if (closestAnswers[0] !== ranked[0].answer.reading) return null;
+    if (closestAnswers.length !== 1) return false;
+    if (closestAnswers[0] !== ranked[0].answer.reading) return false;
     return ranked[0].answer;
+  }
+
+  function findBomberAnswer(input) {
+    const q = currentBomberQuestion();
+    if (!q) return null;
+    const givenShow = bomberShowKey(input);
+    const givenReading = bomberReadingKey(input);
+    if (!givenShow && !givenReading) return null;
+    const canonical = q.answers.flatMap((answer) => bomberKeyedForms(answer, [{ show: answer.show, reading: answer.reading }]));
+    const aliases = q.answers.flatMap((answer) => bomberKeyedForms(answer, answer.aliases || []));
+    const canonicalExact = findBomberExact(canonical, givenShow, givenReading);
+    if (canonicalExact) return canonicalExact;
+    const aliasExact = findBomberExact(aliases, givenShow, givenReading);
+    if (aliasExact) return aliasExact;
+    const canonicalNear = findBomberNear(canonical, givenShow, givenReading);
+    if (canonicalNear) return canonicalNear;
+    if (canonicalNear === false) return null;
+    const aliasNear = findBomberNear(aliases, givenShow, givenReading);
+    return aliasNear || null;
   }
 
   function acceptBomberAnswer(answer) {
