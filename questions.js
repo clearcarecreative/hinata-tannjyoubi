@@ -208,7 +208,7 @@ window.BOMBER_QUESTIONS = [
   },
   {
     id: 4,
-    prompt: "ひなたの一面を５つ答えろ",
+    prompt: "りっぴーがひなたのダメダメさんだと思っている一面を５つ答えろ",
     answers: [
       { show: "卒業", reading: "そつぎょう" },
       { show: "単位", reading: "たんい" },
@@ -243,23 +243,21 @@ window.BOMBER_QUESTIONS = [
   },
   {
     id: 7,
-    prompt: "ひなたを表す、いい意味の漢字を５つ答えろ",
+    prompt: "ひなたを表す良い意味の２文字の漢字５つ答えろ",
     answers: [
       { show: "一貫", reading: "いっかん" },
       { show: "気概", reading: "きがい" },
       { show: "誠実", reading: "せいじつ" },
       { show: "素直", reading: "すなお" },
-      { show: "慮り", reading: "おもんぱかり" },
       { show: "泰然", reading: "たいぜん" },
       { show: "貫徹", reading: "かんてつ" },
       { show: "愛嬌", reading: "あいきょう" },
       { show: "信頼", reading: "しんらい" },
-      { show: "深み", reading: "ふかみ" },
     ],
   },
   {
     id: 8,
-    prompt: "ひなたの顔に出やすいものを５つ答えろ",
+    prompt: "ひなたが顔に出してしまう感情５つ答えよ",
     answers: [
       { show: "喜び", reading: "よろこび" },
       { show: "悲しみ", reading: "かなしみ" },
@@ -273,7 +271,7 @@ window.BOMBER_QUESTIONS = [
   },
   {
     id: 10,
-    prompt: "ひなたの顔に出やすいものを５つ答えろ",
+    prompt: "ひなたが顔に出してしまう感情５つ答えよ",
     answers: [
       { show: "喜び", reading: "よろこび" },
       { show: "怒り", reading: "いかり" },
