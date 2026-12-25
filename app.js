@@ -54,6 +54,7 @@
     clear: document.getElementById("screen-clear"),
     letter: document.getElementById("screen-letter"),
     start: document.getElementById("btn-start"),
+    demoTrocco: document.getElementById("btn-demo-trocco"),
     enter: document.getElementById("btn-enter"),
     enterBomber: document.getElementById("btn-enter-bomber"),
     enterTrocco: document.getElementById("btn-enter-trocco"),
@@ -132,7 +133,6 @@
     troccoTicket: document.getElementById("trocco-ticket"),
     troccoCart: document.getElementById("trocco-cart"),
     troccoTiltHint: document.getElementById("trocco-tilt-hint"),
-    troccoTiltPermission: document.getElementById("btn-tilt-permission"),
     sideNote: document.getElementById("side-note"),
     form: document.getElementById("action-bar"),
     input: document.getElementById("answer-input"),
@@ -1828,6 +1828,7 @@
     sawOrientation: false,
     blocked: false,
     permissionGranted: false,
+    permissionAsked: false,
   };
 
   function isStandaloneDisplay() {
@@ -1862,20 +1863,14 @@
   }
 
   function troccoTiltReady() {
-    return troccoTilt.live && !troccoTilt.blocked && !troccoTilt.denied;
+    return troccoTilt.live && !troccoTilt.blocked;
   }
 
   function refreshTroccoTiltHint() {
-    const blocked = troccoTilt.blocked || troccoTilt.denied;
+    const blocked = troccoTilt.blocked;
     if (els.troccoTiltBlock) els.troccoTiltBlock.hidden = !blocked;
     if (blocked) {
       setTroccoTiltHint("スマホを傾けて選びます");
-      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
-      return;
-    }
-    if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
-      setTroccoTiltHint("傾きを許可してから、左右に傾けて選びます");
-      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       return;
     }
     if (troccoTilt.live) {
@@ -1884,12 +1879,6 @@
       setTroccoTiltHint(three
         ? "左で左、右で右。まんなかは傾けて戻して待つ"
         : "左右に傾けて選び、少し待つと決定します");
-      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
-      return;
-    }
-    if (isStandaloneDisplay() || troccoTiltNeedsPermission()) {
-      setTroccoTiltHint("傾きを許可してから、左右に傾けて選びます");
-      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       return;
     }
     setTroccoTiltHint("左右に傾けて選びます");
@@ -2143,18 +2132,12 @@
     clearTimeout(prepareTroccoTilt.wait);
     prepareTroccoTilt.wait = setTimeout(() => {
       if (state.stage !== "trocco" || troccoTilt.sawEvent || troccoTilt.blocked) return;
-      if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
-        if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
-        refreshTroccoTiltHint();
-        return;
-      }
       refreshTroccoTiltHint();
     }, 1600);
   }
 
   function prepareTroccoTilt() {
     const keepLive = troccoTilt.listening && troccoTilt.sawEvent && !troccoTilt.blocked;
-    troccoTilt.denied = false;
     troccoTilt.blocked = false;
     troccoTilt.questionKey = "";
     clearTimeout(prepareTroccoTilt.wait);
@@ -2168,12 +2151,7 @@
       blockTroccoTilt();
       return;
     }
-    if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
-      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
-      refreshTroccoTiltHint();
-      if (isStandaloneDisplay()) listenTroccoTilt();
-      return;
-    }
+    if (!troccoTiltNeedsPermission()) troccoTilt.permissionGranted = true;
     listenTroccoTilt();
     if (keepLive) {
       troccoTilt.live = true;
@@ -2184,42 +2162,68 @@
     watchTroccoTiltArrival();
   }
 
-  async function requestTroccoTiltPermission() {
+  function requestTroccoTiltPermission() {
     if (!troccoLooksLikePhone() || typeof DeviceOrientationEvent === "undefined") {
-      blockTroccoTilt();
-      return;
+      return Promise.resolve(false);
     }
-    if (!troccoTiltNeedsPermission()) {
+    const needsOrientation = typeof DeviceOrientationEvent.requestPermission === "function";
+    const needsMotion = typeof DeviceMotionEvent !== "undefined"
+      && typeof DeviceMotionEvent.requestPermission === "function";
+    if (!needsOrientation && !needsMotion) {
       troccoTilt.permissionGranted = true;
+      troccoTilt.denied = false;
       listenTroccoTilt();
-      watchTroccoTiltArrival();
-      return;
+      if (state.stage === "trocco") watchTroccoTiltArrival();
+      return Promise.resolve(true);
     }
+    if (troccoTilt.permissionGranted) {
+      listenTroccoTilt();
+      return Promise.resolve(true);
+    }
+    if (requestTroccoTiltPermission.pending) return requestTroccoTiltPermission.pending;
+    troccoTilt.permissionAsked = true;
     try {
-      const orientationRequest = typeof DeviceOrientationEvent !== "undefined"
-        && typeof DeviceOrientationEvent.requestPermission === "function"
+      // iOS requires these calls to start inside the user-gesture turn.
+      const orientationRequest = needsOrientation
         ? DeviceOrientationEvent.requestPermission()
         : Promise.resolve("granted");
-      const motionRequest = typeof DeviceMotionEvent !== "undefined"
-        && typeof DeviceMotionEvent.requestPermission === "function"
+      const motionRequest = needsMotion
         ? DeviceMotionEvent.requestPermission().catch(() => "granted")
         : Promise.resolve("granted");
-      const [orientationResult] = await Promise.all([orientationRequest, motionRequest]);
-      if (orientationResult === "granted") {
-        troccoTilt.permissionGranted = true;
-        troccoTilt.denied = false;
-        troccoTilt.blocked = false;
+      requestTroccoTiltPermission.pending = Promise.all([orientationRequest, motionRequest]).then(([orientationResult]) => {
+        requestTroccoTiltPermission.pending = null;
+        if (orientationResult === "granted" || !needsOrientation) {
+          troccoTilt.permissionGranted = true;
+          troccoTilt.denied = false;
+          troccoTilt.blocked = false;
+          listenTroccoTilt();
+          if (state.stage === "trocco") {
+            watchTroccoTiltArrival();
+            renderTrocco();
+          }
+          return true;
+        }
+        troccoTilt.permissionGranted = false;
+        troccoTilt.denied = true;
         listenTroccoTilt();
-        watchTroccoTiltArrival();
-        if (state.stage === "trocco") renderTrocco();
-        return;
-      }
+        refreshTroccoTiltHint();
+        return false;
+      }).catch(() => {
+        requestTroccoTiltPermission.pending = null;
+        listenTroccoTilt();
+        refreshTroccoTiltHint();
+        return false;
+      });
+      return requestTroccoTiltPermission.pending;
     } catch (error) {
-      // Permission prompt can fail outside a user gesture or on unsupported browsers.
+      listenTroccoTilt();
+      refreshTroccoTiltHint();
+      return Promise.resolve(false);
     }
-    troccoTilt.permissionGranted = false;
-    if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
-    refreshTroccoTiltHint();
+  }
+
+  function armTroccoTiltFromGesture() {
+    requestTroccoTiltPermission();
   }
 
   function currentTroccoQuestion() {
@@ -2556,6 +2560,18 @@
     saveState();
   }
 
+  function startDemoTrocco() {
+    const keep = {
+      muted: state.muted,
+      volume: state.volume,
+    };
+    state = { ...defaultState(), ...keep };
+    showScreen("quiz");
+    startTrocco();
+    startLoop();
+    syncBgm();
+  }
+
   function startGame() {
     const keep = {
       muted: state.muted,
@@ -2850,17 +2866,28 @@
 
   els.start.addEventListener("click", () => {
     if (isPortraitView()) return;
+    armTroccoTiltFromGesture();
     ensureAudio();
     showBriefing();
   });
+  if (els.demoTrocco) {
+    els.demoTrocco.addEventListener("click", () => {
+      if (isPortraitView()) return;
+      armTroccoTiltFromGesture();
+      ensureAudio();
+      startDemoTrocco();
+    });
+  }
   els.enter.addEventListener("click", () => {
     if (isPortraitView()) return;
+    armTroccoTiltFromGesture();
     ensureAudio();
     startGame();
   });
   if (els.enterBomber) {
     els.enterBomber.addEventListener("click", () => {
       if (isPortraitView()) return;
+      armTroccoTiltFromGesture();
       ensureAudio();
       enterBomberFromClear();
     });
@@ -2868,18 +2895,12 @@
   if (els.enterTrocco) {
     els.enterTrocco.addEventListener("click", () => {
       if (isPortraitView()) return;
+      armTroccoTiltFromGesture();
       ensureAudio();
       enterTroccoFromClear();
-      requestTroccoTiltPermission();
     });
   }
   els.troccoBack.addEventListener("click", () => backTrocco());
-  if (els.troccoTiltPermission) {
-    els.troccoTiltPermission.addEventListener("click", () => {
-      if (isPortraitView() || state.stage !== "trocco") return;
-      requestTroccoTiltPermission();
-    });
-  }
   if (els.openLetter) {
     els.openLetter.addEventListener("click", () => {
       if (isPortraitView() || state.screen !== "clear") return;
@@ -3022,6 +3043,7 @@
     els.retry.hidden = true;
     els.retry.addEventListener("click", () => {
       if (isPortraitView()) return;
+      armTroccoTiltFromGesture();
       retryCurrentStage();
       closeSettings();
     });
@@ -3098,6 +3120,10 @@
   }
   window.addEventListener("pointerdown", unlockBgm);
   window.addEventListener("keydown", unlockBgm);
+  window.addEventListener("pointerdown", () => {
+    if (!troccoTiltNeedsPermission() || troccoTilt.permissionGranted || troccoTilt.denied) return;
+    armTroccoTiltFromGesture();
+  }, true);
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
