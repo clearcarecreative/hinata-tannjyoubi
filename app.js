@@ -8,7 +8,9 @@
   const BOMBER_RUN = 3;
   const BOMBER_NEED = 5;
   const BOMBER_MS = 30000;
+  const TOURS_MS = 20000;
   const TROCCO_MS = 15000;
+  const RUSH_MS = 10000;
   const TROCCO_GATE = window.TROCCO_GATE;
   const TROCCO_ROUTES = window.TROCCO_ROUTES || { domestic: [], overseas: [] };
 
@@ -167,9 +169,9 @@
     correctPending: false,
     timeoutHome: false,
     answered: 0,
-    preset: 15,
+    preset: 20,
     bomberLimit: 30,
-    remainingMs: 15000,
+    remainingMs: TOURS_MS,
     countdownMs: 0,
     bomberLeftMs: BOMBER_MS,
     troccoLeftMs: 15000,
@@ -211,9 +213,9 @@
     try {
       const raw = sessionStorage.getItem(STORE_KEY);
       if (!raw) return defaultState();
-      const loaded = { ...defaultState(), ...JSON.parse(raw), preset: 15 };
-      if (loaded.stage === "tours" && loaded.phase === "answer" && loaded.remainingMs > 15000) {
-        loaded.remainingMs = 15000;
+      const loaded = { ...defaultState(), ...JSON.parse(raw), preset: 20 };
+      if (loaded.stage === "tours" && loaded.phase === "answer" && loaded.remainingMs > TOURS_MS) {
+        loaded.remainingMs = TOURS_MS;
       }
       if (
         !Array.isArray(loaded.toursQueue) ||
@@ -510,14 +512,59 @@
       bass: [27.5, 29.14, 27.5, 24.5, 27.5, 32.7, 24.5, 29.14],
       slides: new Set([14, 30]),
     },
+    bomber: {
+      id: "bomber",
+      bpm: 162,
+      steps: 32,
+      bus: 0.57,
+      kickStart: 172,
+      kickEnd: 30,
+      cowbellFreq: [466, 698],
+      pad: [65.41, 77.78, 98.0, 130.81],
+      kick: new Set([0, 4, 7, 10, 16, 20, 23, 26, 29]),
+      snare: new Set([4, 12, 20, 28]),
+      cowbell: new Set([2, 6, 8, 11, 14, 18, 22, 24, 27, 30]),
+      openHat: new Set([1, 9, 17, 25]),
+      hatEvery: 1,
+      bass: [32.7, 32.7, 38.89, 36.71, 32.7, 29.14, 38.89, 43.65],
+      slides: new Set([7, 23]),
+    },
+    clear: {
+      id: "clear",
+      bpm: 154,
+      steps: 32,
+      bus: 0.5,
+      kickStart: 142,
+      kickEnd: 44,
+      cowbellFreq: [784, 1175],
+      pad: [130.81, 164.81, 196.0, 261.63],
+      kick: new Set([0, 8, 16, 24]),
+      snare: new Set([8, 24]),
+      cowbell: new Set([4, 6, 12, 14, 20, 22, 28, 30]),
+      openHat: new Set([4, 12, 20, 28]),
+      hatEvery: 2,
+      bass: [65.41, 65.41, 82.41, 73.42, 65.41, 98.0, 82.41, 73.42],
+      slides: new Set([14, 30]),
+    },
   };
 
   function currentTrack() {
     return TRACKS[bgmTrack] || TRACKS.menu;
   }
 
+  function bgmSpeed() {
+    if (state.screen !== "quiz" || state.paused) return 1;
+    if (state.stage === "tours" && (state.phase === "answer" || state.phase === "resolving") && state.remainingMs < RUSH_MS) {
+      return 1.5;
+    }
+    if (state.stage === "bomber" && (state.phase === "answer" || state.phase === "resolving") && state.bomberLeftMs < RUSH_MS) {
+      return 1.5;
+    }
+    return 1;
+  }
+
   function trackStepDur() {
-    return 60 / currentTrack().bpm / 4;
+    return 60 / currentTrack().bpm / 4 / bgmSpeed();
   }
 
   function makeDistortionCurve(amount) {
@@ -546,6 +593,8 @@
       step: bgmStep,
       track: bgmTrack,
       bpm: bgmTrack ? currentTrack().bpm : null,
+      speed: bgmTrack ? bgmSpeed() : null,
+      effectiveBpm: bgmTrack ? currentTrack().bpm * bgmSpeed() : null,
       master: masterGain ? masterGain.gain.value : null,
       bgmGain: bgmBus ? bgmBus.gain.value : null,
       ctxState: audioCtx ? audioCtx.state : "none",
@@ -802,14 +851,15 @@
       const note = track.bass[Math.floor(step / 4) % track.bass.length];
       const slide = track.slides.has(step) ? note * 0.75 : 0;
       play808(t, note, step % 8 === 0 ? 0.46 : 0.3, slide);
-      playDistBass(t, note * 2, track.id === "menu" || track.id === "fail" ? 0.28 : track.id === "rush" ? 0.28 : 0.22);
+      playDistBass(t, note * 2, track.id === "menu" || track.id === "fail" || track.id === "clear" ? 0.28 : track.id === "rush" || track.id === "bomber" ? 0.26 : 0.22);
     }
     if (track.snare.has(step)) playSnare(t);
     if (step % track.hatEvery === 0) playHat(t, track.openHat.has(step));
     if (track.cowbell.has(step)) playCowbell(t, barStep === 4 || barStep === 12);
-    if (step === 0 || step === 16) playNoise(t, 0.7, track.id === "menu" || track.id === "fail" ? 0.05 : track.id === "rush" ? 0.048 : 0.035, "lowpass", 280, 0.5);
-    if (track.id === "rush" && (step === 8 || step === 24)) playNoise(t, 0.22, 0.04, "bandpass", 1400, 0.9);
+    if (step === 0 || step === 16) playNoise(t, 0.7, track.id === "menu" || track.id === "fail" || track.id === "clear" ? 0.05 : track.id === "rush" || track.id === "bomber" ? 0.048 : 0.035, "lowpass", 280, 0.5);
+    if ((track.id === "rush" || track.id === "bomber") && (step === 8 || step === 24)) playNoise(t, 0.22, 0.04, "bandpass", 1400, 0.9);
     if (track.id === "fail" && (step === 4 || step === 20)) playNoise(t, 0.4, 0.03, "lowpass", 180, 0.4);
+    if (track.id === "clear" && (step === 0 || step === 16)) playNoise(t, 0.18, 0.03, "highpass", 5200, 0.7);
   }
 
   function bgmTick() {
@@ -885,9 +935,17 @@
 
   function desiredTrack() {
     if (state.phase === "timeout" || state.timeoutHome) return "fail";
+    if (
+      state.screen === "stage1clear" ||
+      state.screen === "stage2clear" ||
+      state.screen === "clear" ||
+      state.screen === "letter"
+    ) {
+      return "clear";
+    }
     if (state.screen !== "quiz") return "menu";
+    if (state.stage === "bomber") return "bomber";
     if (state.stage === "tours" && state.toursIndex === RUN_SIZE - 1) return "rush";
-    if (state.stage === "bomber" && state.bomberIndex === BOMBER_RUN - 1) return "rush";
     return "stage";
   }
 
@@ -975,7 +1033,9 @@
     else if (state.stage === "bomber") {
       els.railProgress.textContent = `${state.bomberIndex + 1}/${BOMBER_RUN} ${state.bomberAccepted.length}/${BOMBER_NEED}`;
     } else els.railProgress.textContent = "FINAL";
-    if (els.timerFixed) els.timerFixed.textContent = state.stage === "bomber" ? "30秒" : "15秒";
+    if (els.timerFixed) {
+      els.timerFixed.textContent = state.stage === "bomber" ? "30秒" : state.stage === "tours" ? "20秒" : "15秒";
+    }
     if (state.stage === "trocco") {
       els.railProgress.textContent = state.troccoIndex >= 6 ? "TICKET" : `${state.troccoIndex + 1} / 6`;
     }
@@ -1012,7 +1072,7 @@
       els.target.style.setProperty("--kanji-grow", "1");
       return;
     }
-    const total = 15000;
+    const total = TOURS_MS;
     const elapsed = Math.min(1, Math.max(0, 1 - state.remainingMs / total));
     els.target.style.setProperty("--kanji-grow", String(1 + elapsed * 0.4));
   }
@@ -1023,7 +1083,7 @@
     els.timeBar.hidden = true;
     if (state.stage === "tours") {
       els.timerLabel.textContent = state.phase === "countdown" ? "まもなく" : "この問題";
-      const sec = state.phase === "countdown" ? 15 : Math.max(0, Math.ceil(state.remainingMs / 1000));
+      const sec = state.phase === "countdown" ? TOURS_MS / 1000 : Math.max(0, Math.ceil(state.remainingMs / 1000));
       els.timerValue.textContent = String(sec);
       if (state.phase !== "countdown" && sec <= 5) els.timerBlock.classList.add("is-danger");
       else if (state.phase !== "countdown" && sec <= 10) els.timerBlock.classList.add("is-warn");
@@ -1238,7 +1298,7 @@
   function beginKanjiCountdown() {
     state.phase = "countdown";
     state.countdownMs = COUNTDOWN_MS;
-    state.remainingMs = 15000;
+    state.remainingMs = TOURS_MS;
     lastSecond = null;
     renderCountdown();
     saveState();
@@ -1248,7 +1308,7 @@
     const q = currentQuestion();
     state.phase = "answer";
     state.countdownMs = 0;
-    if (resetTimer) state.remainingMs = 15000;
+    if (resetTimer) state.remainingMs = TOURS_MS;
     lastSecond = null;
     els.board.classList.remove("is-countdown");
     if (els.countdown) els.countdown.hidden = true;
@@ -1260,7 +1320,6 @@
     els.sideNote.textContent = "読みをひらがなで入力して回答します。";
     renderHud();
     saveState();
-    if (!state.paused) els.input.focus();
   }
 
   function renderQuestion() {
@@ -1334,7 +1393,7 @@
     state.phase = "answer";
     setAnswerMode(true);
     setPlayButtonsEnabled(true);
-    if (!state.paused) els.input.focus();
+    if (!state.paused && state.stage === "bomber") els.input.focus();
     saveState();
   }
 
@@ -1487,7 +1546,7 @@
     state.correctPending = false;
     state.timeoutHome = false;
     markUsed(state.currentId);
-    state.remainingMs = 15000;
+    state.remainingMs = TOURS_MS;
     lastSecond = null;
     flashBanner(STAGE_BANNER.tours);
     placeActionBar();
@@ -2163,12 +2222,14 @@
   function showLetter() {
     if (state.screen !== "clear" && state.screen !== "letter") return;
     showScreen("letter");
+    syncBgm();
   }
 
   function showTicketFromLetter() {
     if (state.screen !== "letter") return;
     showScreen("clear");
     renderClearTicket();
+    syncBgm();
   }
 
   function restartTroccoConditions() {
@@ -2371,7 +2432,7 @@
   }
 
   function restorePlay() {
-    state.preset = 15;
+    state.preset = 20;
     els.volume.value = String(Math.round(state.volume * 100));
     if (state.screen === "title") {
       showScreen("title");
@@ -2393,6 +2454,11 @@
     }
     if (state.phase === "timeout" || state.timeoutHome) {
       resetToTitle();
+      return;
+    }
+    if (state.screen === "letter") {
+      showScreen("letter");
+      syncBgm();
       return;
     }
     if (state.screen === "clear" || state.stage === "clear" || state.phase === "ticket") {
@@ -2523,7 +2589,7 @@
     if (state.phase !== "answer" || state.paused || isPortraitView()) return;
     els.input.value = state.stage === "bomber" ? bomberAnswerOnly(els.input.value) : hiraganaOnly(els.input.value);
     if (!(state.stage === "bomber" ? bomberShowKey(els.input.value) : normalizeAnswer(els.input.value))) {
-      els.input.focus();
+      if (state.stage === "bomber") els.input.focus();
       return;
     }
     if (state.stage === "bomber") {
@@ -2585,7 +2651,7 @@
         if (state.phase === "check" && !state.paused && !isPortraitView()) advanceCheck(false);
       }, 850);
     }
-    if (state.phase === "answer" && state.stage !== "trocco") els.input.focus();
+    if (state.phase === "answer" && state.stage === "bomber") els.input.focus();
     if (state.phase === "countdown") els.input.disabled = true;
   };
   els.resume.addEventListener("click", resumePlay);
