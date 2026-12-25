@@ -2982,6 +2982,9 @@ body[data-stage="bomber"] .action-buttons .btn {
     transform-origin: 50% 88%;
     transition: transform 80ms linear;
   }
+  .trocco-cart.is-rolling {
+    transition: transform 90ms linear;
+  }
   .trocco-dog {
     position: absolute;
     bottom: 46px;

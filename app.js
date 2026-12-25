@@ -1832,6 +1832,8 @@
     baseBeta: null,
     baseGamma: null,
     baseMotion: null,
+    tapRolling: false,
+    tapFrame: 0,
   };
 
   function isStandaloneDisplay() {
@@ -1997,8 +1999,70 @@
     }
     if (!els.troccoChoices) return;
     [...els.troccoChoices.querySelectorAll(".trocco-choice")].forEach((card, index) => {
-      card.classList.toggle("is-tilt", troccoTiltReady() && index === troccoTilt.highlight && !card.classList.contains("is-selected"));
+      const aiming = troccoTilt.tapRolling || troccoTiltReady();
+      card.classList.toggle("is-tilt", aiming && index === troccoTilt.highlight && !card.classList.contains("is-selected"));
     });
+  }
+
+  function troccoCartShiftForChoice(index, count) {
+    if (count <= 1 || index < 0) return 0;
+    if (count === 2) return index === 0 ? -92 : 92;
+    if (index === 0) return -92;
+    if (index === count - 1) return 92;
+    return 0;
+  }
+
+  function cancelTroccoTapRoll() {
+    troccoTilt.tapRolling = false;
+    if (troccoTilt.tapFrame) cancelAnimationFrame(troccoTilt.tapFrame);
+    troccoTilt.tapFrame = 0;
+    if (els.troccoCart) els.troccoCart.classList.remove("is-rolling");
+  }
+
+  function resetTroccoCart() {
+    cancelTroccoTapRoll();
+    troccoTilt.roll = 0;
+    troccoTilt.holdLock = false;
+    paintTroccoTilt();
+  }
+
+  function rollTroccoCartToChoice(choiceId, auto) {
+    if (state.stage !== "trocco" || state.phase === "ticket" || state.phase === "clear" || state.paused || isPortraitView()) return;
+    if (state.troccoAnswers[state.troccoIndex] || troccoTilt.tapRolling) return;
+    const question = currentTroccoQuestion();
+    const choices = question ? question.choices : [];
+    const index = choices.findIndex((choice) => choice.id === choiceId);
+    if (index < 0) return;
+    const targetX = troccoCartShiftForChoice(index, choices.length);
+    const targetRoll = targetX / 2.4;
+    const startRoll = troccoTilt.roll;
+    const started = performance.now();
+    const duration = 520;
+    troccoTilt.tapRolling = true;
+    troccoTilt.holdLock = true;
+    troccoTilt.highlight = index;
+    if (els.troccoCart) els.troccoCart.classList.add("is-rolling");
+    paintTroccoTilt();
+    const tick = (now) => {
+      if (!troccoTilt.tapRolling) return;
+      if (state.stage !== "trocco" || state.paused || isPortraitView() || state.troccoAnswers[state.troccoIndex]) {
+        cancelTroccoTapRoll();
+        return;
+      }
+      const t = Math.min(1, (now - started) / duration);
+      const eased = 1 - ((1 - t) ** 3);
+      troccoTilt.roll = startRoll + ((targetRoll - startRoll) * eased);
+      paintTroccoTilt();
+      if (t < 1) {
+        troccoTilt.tapFrame = requestAnimationFrame(tick);
+        return;
+      }
+      troccoTilt.tapFrame = 0;
+      troccoTilt.tapRolling = false;
+      if (els.troccoCart) els.troccoCart.classList.remove("is-rolling");
+      chooseTrocco(choiceId, auto);
+    };
+    troccoTilt.tapFrame = requestAnimationFrame(tick);
   }
 
   function resetTroccoTiltForQuestion() {
@@ -2027,6 +2091,7 @@
   }
 
   function applyTroccoRoll(roll) {
+    if (troccoTilt.tapRolling) return;
     if (!troccoTiltActive() || !troccoTiltReady()) return;
     const question = currentTroccoQuestion();
     const choices = question ? question.choices : [];
@@ -2335,8 +2400,8 @@
         if (answer && answer.choiceId === choice.id) card.classList.add("is-selected");
         card.addEventListener("click", () => {
           if (state.stage !== "trocco" || state.paused || isPortraitView()) return;
-          if (state.troccoAnswers[state.troccoIndex]) return;
-          chooseTrocco(choice.id, false);
+          if (state.troccoAnswers[state.troccoIndex] || troccoTilt.tapRolling) return;
+          rollTroccoCartToChoice(choice.id, false);
         });
         els.troccoChoices.appendChild(card);
       });
@@ -2382,6 +2447,7 @@
     clearTimeout(showTroccoTelop.timer);
     setAnswerMode(false);
     placeActionBar();
+    cancelTroccoTapRoll();
     prepareTroccoTilt();
     renderTrocco();
     syncBgm();
@@ -2443,6 +2509,7 @@
     state.troccoIndex += 1;
     state.troccoLeftMs = TROCCO_MS;
     state.phase = "trocco";
+    resetTroccoCart();
     renderTrocco();
     saveState();
   }
@@ -2454,8 +2521,10 @@
       return;
     }
     if (state.troccoIndex <= 0) return;
+    cancelTroccoTapRoll();
     state.troccoIndex -= 1;
     state.troccoLeftMs = TROCCO_MS;
+    resetTroccoCart();
     renderTrocco();
     saveState();
   }
@@ -2464,7 +2533,7 @@
     if (state.stage !== "trocco" || state.phase === "ticket" || state.phase === "clear") return;
     if (state.troccoAnswers[state.troccoIndex]) return;
     const choice = troccoRecommendChoice(currentTroccoQuestion());
-    if (choice) chooseTrocco(choice.id, true);
+    if (choice) rollTroccoCartToChoice(choice.id, true);
   }
 
   function renderClearTicket() {
