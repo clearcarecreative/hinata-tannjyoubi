@@ -46,11 +46,15 @@
   const els = {
     title: document.getElementById("screen-title"),
     brief: document.getElementById("screen-brief"),
+    stage1Clear: document.getElementById("screen-stage1-clear"),
+    stage2Clear: document.getElementById("screen-stage2-clear"),
     quiz: document.getElementById("screen-quiz"),
     clear: document.getElementById("screen-clear"),
     letter: document.getElementById("screen-letter"),
     start: document.getElementById("btn-start"),
     enter: document.getElementById("btn-enter"),
+    enterBomber: document.getElementById("btn-enter-bomber"),
+    enterTrocco: document.getElementById("btn-enter-trocco"),
     replay: document.getElementById("btn-replay"),
     redoConditions: document.getElementById("btn-redo-conditions"),
     redoAll: document.getElementById("btn-redo-all"),
@@ -300,6 +304,8 @@
     state.screen = name;
     els.title.hidden = name !== "title";
     els.brief.hidden = name !== "brief";
+    if (els.stage1Clear) els.stage1Clear.hidden = name !== "stage1clear";
+    if (els.stage2Clear) els.stage2Clear.hidden = name !== "stage2clear";
     els.quiz.hidden = name !== "quiz";
     els.clear.hidden = name !== "clear";
     if (els.letter) els.letter.hidden = name !== "letter";
@@ -1199,7 +1205,7 @@
 
   function continueAfterBomberReveal() {
     if (state.stage !== "bomber" || state.phase !== "reveal") return;
-    if (state.bomberIndex >= BOMBER_RUN - 1) startTrocco();
+    if (state.bomberIndex >= BOMBER_RUN - 1) showStage2Clear();
     else {
       state.bomberIndex += 1;
       startBomberQuestion();
@@ -2175,12 +2181,52 @@
   function goNextAfterCheck() {
     if (state.stage === "tours") {
       if (state.toursIndex >= state.toursQueue.length - 1) {
-        startBomber();
+        showStage1Clear();
       } else {
         state.toursIndex += 1;
         startToursQuestion();
       }
     }
+  }
+
+  function showStage1Clear(playFanfare) {
+    state.screen = "stage1clear";
+    state.stage = "tours";
+    state.phase = "stageclear";
+    stopLoop();
+    showScreen("stage1clear");
+    if (els.timerFixed) els.timerFixed.textContent = "クリア";
+    syncBgm();
+    if (playFanfare !== false) sfx.fanfare();
+    saveState();
+  }
+
+  function showStage2Clear(playFanfare) {
+    state.screen = "stage2clear";
+    state.stage = "bomber";
+    state.phase = "stageclear";
+    stopLoop();
+    showScreen("stage2clear");
+    if (els.timerFixed) els.timerFixed.textContent = "クリア";
+    syncBgm();
+    if (playFanfare !== false) sfx.fanfare();
+    saveState();
+  }
+
+  function enterBomberFromClear() {
+    if (state.screen !== "stage1clear") return;
+    showScreen("quiz");
+    startBomber();
+    startLoop();
+    syncBgm();
+  }
+
+  function enterTroccoFromClear() {
+    if (state.screen !== "stage2clear") return;
+    showScreen("quiz");
+    startTrocco();
+    startLoop();
+    syncBgm();
   }
 
   function showBriefing() {
@@ -2337,6 +2383,14 @@
       syncBgm();
       return;
     }
+    if (state.screen === "stage1clear" || (state.phase === "stageclear" && state.stage === "tours")) {
+      showStage1Clear(false);
+      return;
+    }
+    if (state.screen === "stage2clear" || (state.phase === "stageclear" && state.stage === "bomber")) {
+      showStage2Clear(false);
+      return;
+    }
     if (state.phase === "timeout" || state.timeoutHome) {
       resetToTitle();
       return;
@@ -2418,6 +2472,20 @@
     ensureAudio();
     startGame();
   });
+  if (els.enterBomber) {
+    els.enterBomber.addEventListener("click", () => {
+      if (isPortraitView()) return;
+      ensureAudio();
+      enterBomberFromClear();
+    });
+  }
+  if (els.enterTrocco) {
+    els.enterTrocco.addEventListener("click", () => {
+      if (isPortraitView()) return;
+      ensureAudio();
+      enterTroccoFromClear();
+    });
+  }
   els.troccoBack.addEventListener("click", () => backTrocco());
   if (els.troccoTiltPermission) {
     els.troccoTiltPermission.addEventListener("click", () => {

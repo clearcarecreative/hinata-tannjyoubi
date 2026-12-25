@@ -172,15 +172,22 @@ body {
 
 body[data-screen="title"] .play-controls,
 body[data-screen="brief"] .play-controls,
+body[data-screen="stage1clear"] .play-controls,
+body[data-screen="stage2clear"] .play-controls,
 body[data-screen="title"] .timer-fixed,
-body[data-screen="brief"] .timer-fixed { display: none; }
+body[data-screen="brief"] .timer-fixed,
+body[data-screen="stage1clear"] .timer-fixed,
+body[data-screen="stage2clear"] .timer-fixed { display: none; }
 
 body[data-screen="title"] .app,
-body[data-screen="brief"] .app {
+body[data-screen="brief"] .app,
+body[data-screen="stage1clear"] .app,
+body[data-screen="stage2clear"] .app {
   padding-bottom: 16px;
 }
 
-#screen-brief {
+#screen-brief,
+.stage-clear {
   min-height: calc(100dvh - 96px);
   display: grid;
   align-content: center;
@@ -224,10 +231,16 @@ body[data-screen="brief"] .app {
 
 .brief-clear { color: var(--gold-bright); }
 
-#screen-brief .btn-gold {
+#screen-brief .btn-gold,
+.stage-clear .btn-gold {
   width: min(360px, 100%);
   display: flex;
   margin: 12px auto 0;
+}
+
+.stage-clear .brief-text,
+.stage-clear .brief-clear {
+  width: min(720px, 100%);
 }
 
 .lead, .ending-rank, .ending-score { text-align: center; line-height: 1.8; }
@@ -2780,6 +2793,7 @@ body[data-stage="bomber"] .action-buttons .btn {
 @media (orientation: landscape) {
   #screen-title,
   #screen-brief,
+  .stage-clear,
   #screen-clear {
     min-height: calc(100dvh - 72px);
   }
@@ -2788,13 +2802,16 @@ body[data-stage="bomber"] .action-buttons .btn {
     padding: 12px 28px;
   }
 
-  #screen-brief {
+  #screen-brief,
+  .stage-clear {
     gap: 8px;
     padding: 10px 28px;
   }
 
   #screen-brief .brief-text,
-  #screen-brief .brief-clear {
+  #screen-brief .brief-clear,
+  .stage-clear .brief-text,
+  .stage-clear .brief-clear {
     width: min(860px, 100%);
   }
 
@@ -3190,10 +3207,16 @@ body[data-stage="bomber"] .action-buttons .btn {
   #screen-title { gap: 8px; padding: 6px 16px; }
   #screen-title .show-title span:first-child { font-size: 1.05rem; }
   #screen-title .show-title span:last-child { font-size: 2.1rem; }
-  #screen-brief { padding: 6px 16px; }
-  #screen-brief .brief-title { font-size: 1.35rem; }
+  #screen-brief,
+  .stage-clear { padding: 6px 16px; gap: 4px; }
+  #screen-brief .brief-title,
+  .stage-clear .brief-title { font-size: 1.35rem; }
   #screen-brief .brief-text,
-  #screen-brief .brief-clear { font-size: 0.92rem; line-height: 1.45; }
+  #screen-brief .brief-clear,
+  .stage-clear .brief-text,
+  .stage-clear .brief-clear { font-size: 0.92rem; line-height: 1.45; }
+  .stage-clear .brief-kicker { margin-top: 4px; }
+  .stage-clear .btn-gold { margin-top: 6px; min-height: 32px; }
   #screen-clear {
     min-height: calc(100dvh - 48px);
     gap: 4px;

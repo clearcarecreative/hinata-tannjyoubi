@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=kanji-outline1" />
+    <link rel="stylesheet" href="styles.css?v=clear-screens1" />
   </head>
   <body data-screen="title">
     <div class="stage-bg" aria-hidden="true"></div>
@@ -88,6 +88,26 @@
         <p class="brief-kicker">クリア条件</p>
         <p class="brief-clear">出された漢字のふりがなを、すべて答えること。そのあと、ファイブボンバーが3問出ます。</p>
         <button type="button" class="btn btn-gold" id="btn-enter">漢字ステージへ</button>
+      </section>
+
+      <section id="screen-stage1-clear" class="screen stage-clear" hidden aria-labelledby="stage1-clear-heading">
+        <p class="brief-kicker">STAGE 1 CLEAR</p>
+        <h1 id="stage1-clear-heading" class="brief-title">漢字ステージ、クリア！</h1>
+        <p class="brief-kicker">次はステージ2</p>
+        <p class="brief-text">ファイブボンバーは、お題に対して答えを5つ出すゲームです。漢字でもひらがなでも答えられます。</p>
+        <p class="brief-kicker">クリア条件</p>
+        <p class="brief-clear">出された3問それぞれで、答えを5つそろえること。1問あたりの制限時間は30秒です。</p>
+        <button type="button" class="btn btn-gold" id="btn-enter-bomber">ファイブボンバーへ</button>
+      </section>
+
+      <section id="screen-stage2-clear" class="screen stage-clear" hidden aria-labelledby="stage2-clear-heading">
+        <p class="brief-kicker">STAGE 2 CLEAR</p>
+        <h1 id="stage2-clear-heading" class="brief-title">ファイブボンバー、クリア！</h1>
+        <p class="brief-kicker">次はファイナル</p>
+        <p class="brief-text">トロッコは、左右に傾けて好みを選ぶステージです。正解はありません。好きなほうを選んで進みます。</p>
+        <p class="brief-kicker">クリア条件</p>
+        <p class="brief-clear">出された質問に、好きなほうを選んで最後まで進むこと。</p>
+        <button type="button" class="btn btn-gold" id="btn-enter-trocco">トロッコへ</button>
       </section>
 
       <section id="screen-quiz" class="screen quiz-shell" hidden>
@@ -356,6 +376,6 @@
 
     <script src="questions.js?v=trocco-cards1"></script>
     <script src="dogs.js?v=failprompt2"></script>
-    <script src="app.js?v=keyboard-pwa1"></script>
+    <script src="app.js?v=clear-screens1"></script>
   </body>
 </html>
