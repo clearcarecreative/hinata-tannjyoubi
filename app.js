@@ -7,8 +7,8 @@
   const RUN_SIZE = 5;
   const BOMBER_RUN = 3;
   const BOMBER_NEED = 5;
-  const BOMBER_MS = 30000;
-  const TOURS_MS = 20000;
+  const BOMBER_MS = 60000;
+  const TOURS_MS = 30000;
   const TROCCO_MS = 15000;
   const RUSH_MS = 10000;
   const TROCCO_GATE = window.TROCCO_GATE;
@@ -173,7 +173,7 @@
     timeoutHome: false,
     answered: 0,
     preset: 20,
-    bomberLimit: 30,
+    bomberLimit: 60,
     remainingMs: TOURS_MS,
     countdownMs: 0,
     bomberLeftMs: BOMBER_MS,
@@ -230,7 +230,7 @@
         loaded.toursIndex = 0;
         loaded.currentId = null;
       }
-      loaded.bomberLimit = 30;
+      loaded.bomberLimit = 60;
       if (loaded.stage === "bomber") {
         const queueOk =
           Array.isArray(loaded.bomberQueue) &&
@@ -1131,7 +1131,7 @@
       els.railProgress.textContent = `${state.bomberIndex + 1}/${BOMBER_RUN} ${state.bomberAccepted.length}/${BOMBER_NEED}`;
     } else els.railProgress.textContent = "FINAL";
     if (els.timerFixed) {
-      els.timerFixed.textContent = state.stage === "bomber" ? "30秒" : state.stage === "tours" ? "20秒" : "15秒";
+      els.timerFixed.textContent = state.stage === "bomber" ? "60秒" : state.stage === "tours" ? "30秒" : "15秒";
     }
     if (state.stage === "trocco") {
       els.railProgress.textContent = state.troccoIndex >= 6 ? "TICKET" : `${state.troccoIndex + 1} / 6`;
@@ -1825,13 +1825,36 @@
     moved: false,
     questionKey: "",
     sawEvent: false,
+    sawOrientation: false,
     blocked: false,
     permissionGranted: false,
   };
 
+  function isStandaloneDisplay() {
+    if (window.navigator && window.navigator.standalone === true) return true;
+    if (!window.matchMedia) return false;
+    return window.matchMedia("(display-mode: standalone)").matches
+      || window.matchMedia("(display-mode: fullscreen)").matches
+      || window.matchMedia("(display-mode: minimal-ui)").matches;
+  }
+
+  function isAppleTouchDevice() {
+    const ua = navigator.userAgent || "";
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+
   function troccoTiltNeedsPermission() {
-    return typeof DeviceOrientationEvent !== "undefined"
-      && typeof DeviceOrientationEvent.requestPermission === "function";
+    if (typeof DeviceOrientationEvent !== "undefined"
+      && typeof DeviceOrientationEvent.requestPermission === "function") {
+      return true;
+    }
+    if (typeof DeviceMotionEvent !== "undefined"
+      && typeof DeviceMotionEvent.requestPermission === "function") {
+      return true;
+    }
+    // Home Screen web apps are a separate permission world from the browser tab.
+    return isAppleTouchDevice() && isStandaloneDisplay();
   }
 
   function setTroccoTiltHint(text) {
@@ -1861,6 +1884,12 @@
       setTroccoTiltHint(three
         ? "左で左、右で右。まんなかは傾けて戻して待つ"
         : "左右に傾けて選び、少し待つと決定します");
+      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
+      return;
+    }
+    if (isStandaloneDisplay() || troccoTiltNeedsPermission()) {
+      setTroccoTiltHint("傾きを許可してから、左右に傾けて選びます");
+      if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       return;
     }
     setTroccoTiltHint("左右に傾けて選びます");
@@ -1880,30 +1909,79 @@
     return Boolean(coarse || navigator.maxTouchPoints > 0);
   }
 
+  function normalizeAngle(value) {
+    const angle = Number(value);
+    if (!Number.isFinite(angle)) return NaN;
+    return ((angle % 360) + 360) % 360;
+  }
+
   function orientationAngle() {
+    const viewLandscape = !isPortraitView();
+    const windowAngle = normalizeAngle(window.orientation);
     const screenAngle = window.screen && window.screen.orientation
-      ? Number(window.screen.orientation.angle)
+      ? normalizeAngle(window.screen.orientation.angle)
       : NaN;
-    if (Number.isFinite(screenAngle)) return screenAngle;
-    const windowAngle = Number(window.orientation);
-    return Number.isFinite(windowAngle) ? windowAngle : 0;
+    const type = window.screen && window.screen.orientation
+      ? String(window.screen.orientation.type || "")
+      : "";
+
+    // iOS Home Screen apps run in WKWebView, where screen.orientation often
+    // stays at 0 after rotation. window.orientation still tracks the device.
+    if (isAppleTouchDevice() && Number.isFinite(windowAngle)) {
+      if (viewLandscape && (windowAngle === 0 || windowAngle === 180)) {
+        if (screenAngle === 90 || screenAngle === 270) return screenAngle;
+        if (type === "landscape-secondary") return 270;
+        if (type === "landscape-primary") return 90;
+      }
+      return windowAngle;
+    }
+
+    if (Number.isFinite(screenAngle)) {
+      if (viewLandscape && (screenAngle === 0 || screenAngle === 180)) {
+        if (windowAngle === 90 || windowAngle === 270) return windowAngle;
+        if (type === "landscape-secondary") return 270;
+        if (type === "landscape-primary") return 90;
+        return 90;
+      }
+      return screenAngle;
+    }
+    if (Number.isFinite(windowAngle)) return windowAngle;
+    return viewLandscape ? 90 : 0;
   }
 
   function landscapeRoll(event) {
     const beta = Number(event.beta);
     const gamma = Number(event.gamma);
-    const rawAngle = orientationAngle();
-    const angle = ((rawAngle % 360) + 360) % 360;
-    const landscape = angle === 90 || angle === 270;
+    const angle = orientationAngle();
+    const landscape = !isPortraitView() || angle === 90 || angle === 270;
     // Spec landscape maps left-right onto beta, with gamma parked near ±90.
     // Some phones still report visual left-right on gamma, so prefer gamma
     // whenever it is the axis that is actually moving around center.
     if (landscape && Number.isFinite(gamma) && Math.abs(gamma) < 55) return gamma;
+    if (landscape && Number.isFinite(beta)) {
+      if (angle === 270) return -beta;
+      if (angle === 90) return beta;
+      if (Number.isFinite(gamma) && gamma <= -55) return -beta;
+      return beta;
+    }
     if (angle === 90 && Number.isFinite(beta)) return beta;
     if (angle === 270 && Number.isFinite(beta)) return -beta;
     if (Number.isFinite(gamma)) return gamma;
     if (Number.isFinite(beta)) return beta;
     return null;
+  }
+
+  function rollFromMotion(event) {
+    const gravity = event.accelerationIncludingGravity;
+    if (!gravity) return null;
+    const x = Number(gravity.x);
+    const y = Number(gravity.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const landscape = !isPortraitView();
+    const axis = landscape ? y : x;
+    const angle = orientationAngle();
+    const signed = landscape && angle === 270 ? -axis : axis;
+    return Math.max(-45, Math.min(45, signed * 6));
   }
 
   function paintTroccoTilt() {
@@ -2019,10 +2097,7 @@
     paintTroccoTilt();
   }
 
-  function onTroccoOrientation(event) {
-    if (event.beta == null && event.gamma == null) return;
-    const roll = landscapeRoll(event);
-    if (roll == null) return;
+  function markTroccoTiltLive() {
     troccoTilt.sawEvent = true;
     clearTimeout(prepareTroccoTilt.wait);
     if (!troccoTilt.live && !troccoTilt.blocked) {
@@ -2030,6 +2105,22 @@
       refreshTroccoTiltHint();
       if (state.stage === "trocco") renderTrocco();
     }
+  }
+
+  function onTroccoOrientation(event) {
+    if (event.beta == null && event.gamma == null) return;
+    const roll = landscapeRoll(event);
+    if (roll == null) return;
+    troccoTilt.sawOrientation = true;
+    markTroccoTiltLive();
+    applyTroccoRoll(roll);
+  }
+
+  function onTroccoMotion(event) {
+    if (troccoTilt.sawOrientation) return;
+    const roll = rollFromMotion(event);
+    if (roll == null) return;
+    markTroccoTiltLive();
     applyTroccoRoll(roll);
   }
 
@@ -2037,8 +2128,8 @@
     if (!troccoTilt.listening) {
       troccoTilt.listening = true;
       window.addEventListener("deviceorientation", onTroccoOrientation);
+      window.addEventListener("devicemotion", onTroccoMotion);
     }
-    if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = true;
     refreshTroccoTiltHint();
   }
 
@@ -2057,7 +2148,7 @@
         refreshTroccoTiltHint();
         return;
       }
-      setTroccoTiltHint("左右に傾けて選びます");
+      refreshTroccoTiltHint();
     }, 1600);
   }
 
@@ -2070,6 +2161,7 @@
     if (!keepLive) {
       troccoTilt.live = false;
       troccoTilt.sawEvent = false;
+      troccoTilt.sawOrientation = false;
       troccoTilt.roll = 0;
     }
     if (!troccoLooksLikePhone() || typeof DeviceOrientationEvent === "undefined") {
@@ -2079,6 +2171,7 @@
     if (troccoTiltNeedsPermission() && !troccoTilt.permissionGranted) {
       if (els.troccoTiltPermission) els.troccoTiltPermission.hidden = false;
       refreshTroccoTiltHint();
+      if (isStandaloneDisplay()) listenTroccoTilt();
       return;
     }
     listenTroccoTilt();
@@ -2103,8 +2196,16 @@
       return;
     }
     try {
-      const result = await DeviceOrientationEvent.requestPermission();
-      if (result === "granted") {
+      const orientationRequest = typeof DeviceOrientationEvent !== "undefined"
+        && typeof DeviceOrientationEvent.requestPermission === "function"
+        ? DeviceOrientationEvent.requestPermission()
+        : Promise.resolve("granted");
+      const motionRequest = typeof DeviceMotionEvent !== "undefined"
+        && typeof DeviceMotionEvent.requestPermission === "function"
+        ? DeviceMotionEvent.requestPermission().catch(() => "granted")
+        : Promise.resolve("granted");
+      const [orientationResult] = await Promise.all([orientationRequest, motionRequest]);
+      if (orientationResult === "granted") {
         troccoTilt.permissionGranted = true;
         troccoTilt.denied = false;
         troccoTilt.blocked = false;
