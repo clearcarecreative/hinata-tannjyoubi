@@ -546,6 +546,42 @@
       bass: [65.41, 65.41, 82.41, 73.42, 65.41, 98.0, 82.41, 73.42],
       slides: new Set([14, 30]),
     },
+    trocco: {
+      id: "trocco",
+      bpm: 120,
+      steps: 32,
+      bus: 0.5,
+      kickStart: 112,
+      kickEnd: 46,
+      cowbellFreq: [988, 1480],
+      pad: [98.0, 123.47, 146.83, 196.0],
+      kick: new Set([0, 8, 16, 24]),
+      snare: new Set([8, 24]),
+      cowbell: new Set([4, 12, 20, 28]),
+      openHat: new Set([6, 14, 22, 30]),
+      hatEvery: 2,
+      bass: [49.0, 49.0, 61.74, 55.0, 49.0, 73.42, 61.74, 55.0],
+      slides: new Set([14, 30]),
+      lead: [392.0, 493.88, 587.33, 493.88, 440.0, 392.0, 329.63, 392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 392.0, 329.63],
+    },
+    letter: {
+      id: "letter",
+      bpm: 68,
+      steps: 32,
+      bus: 0.4,
+      kickStart: 64,
+      kickEnd: 32,
+      cowbellFreq: [349, 440],
+      pad: [110.0, 130.81, 164.81, 196.0],
+      kick: new Set([0, 16]),
+      snare: new Set([]),
+      cowbell: new Set([]),
+      openHat: new Set([]),
+      hatEvery: 32,
+      bass: [55.0, 55.0, 65.41, 49.0, 43.65, 49.0, 55.0, 61.74],
+      slides: new Set([]),
+      lead: [329.63, 0, 392.0, 0, 440.0, 392.0, 329.63, 0, 293.66, 0, 329.63, 0, 261.63, 293.66, 329.63, 0],
+    },
   };
 
   function currentTrack() {
@@ -816,12 +852,13 @@
       return osc;
     });
     filter.type = "lowpass";
-    filter.frequency.value = 420;
+    const trackId = currentTrack().id;
+    filter.frequency.value = trackId === "letter" ? 720 : trackId === "trocco" ? 560 : 420;
     filter.Q.value = 0.8;
-    mix.gain.value = 0.045;
+    mix.gain.value = trackId === "letter" ? 0.078 : trackId === "trocco" ? 0.055 : 0.045;
     lfo.type = "sine";
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 90;
+    lfo.frequency.value = trackId === "letter" ? 0.04 : 0.07;
+    lfoGain.gain.value = trackId === "letter" ? 70 : 90;
     lfo.connect(lfoGain);
     lfoGain.connect(filter.frequency);
     lfo.start();
@@ -843,23 +880,68 @@
     bgmPad = null;
   }
 
+  function playLead(t, freq, dur, type, peak) {
+    if (!freq) return;
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(bgmBus);
+    osc.start(t);
+    osc.stop(t + dur + 0.03);
+  }
+
   function schedulePhonkStep(step, t) {
     const track = currentTrack();
     const barStep = step % 16;
     if (track.kick.has(step)) {
-      playKick(t);
+      if (track.id !== "letter") playKick(t);
       const note = track.bass[Math.floor(step / 4) % track.bass.length];
       const slide = track.slides.has(step) ? note * 0.75 : 0;
       play808(t, note, step % 8 === 0 ? 0.46 : 0.3, slide);
-      playDistBass(t, note * 2, track.id === "menu" || track.id === "fail" || track.id === "clear" ? 0.28 : track.id === "rush" || track.id === "bomber" ? 0.26 : 0.22);
+      if (track.id !== "letter") {
+        playDistBass(
+          t,
+          note * 2,
+          track.id === "menu" || track.id === "fail" || track.id === "clear"
+            ? 0.28
+            : track.id === "rush" || track.id === "bomber"
+              ? 0.26
+              : track.id === "trocco"
+                ? 0.18
+                : 0.22
+        );
+      }
     }
     if (track.snare.has(step)) playSnare(t);
-    if (step % track.hatEvery === 0) playHat(t, track.openHat.has(step));
+    if (track.id !== "letter" && step % track.hatEvery === 0) playHat(t, track.openHat.has(step));
     if (track.cowbell.has(step)) playCowbell(t, barStep === 4 || barStep === 12);
-    if (step === 0 || step === 16) playNoise(t, 0.7, track.id === "menu" || track.id === "fail" || track.id === "clear" ? 0.05 : track.id === "rush" || track.id === "bomber" ? 0.048 : 0.035, "lowpass", 280, 0.5);
+    if (track.id !== "letter" && (step === 0 || step === 16)) {
+      playNoise(
+        t,
+        0.7,
+        track.id === "menu" || track.id === "fail" || track.id === "clear" ? 0.05 : track.id === "rush" || track.id === "bomber" ? 0.048 : 0.035,
+        "lowpass",
+        280,
+        0.5
+      );
+    }
     if ((track.id === "rush" || track.id === "bomber") && (step === 8 || step === 24)) playNoise(t, 0.22, 0.04, "bandpass", 1400, 0.9);
     if (track.id === "fail" && (step === 4 || step === 20)) playNoise(t, 0.4, 0.03, "lowpass", 180, 0.4);
     if (track.id === "clear" && (step === 0 || step === 16)) playNoise(t, 0.18, 0.03, "highpass", 5200, 0.7);
+    if (track.id === "trocco" && (step === 2 || step === 10 || step === 18 || step === 26)) {
+      playNoise(t, 0.14, 0.028, "highpass", 6800, 0.7);
+    }
+    if (track.lead && step % 2 === 0) {
+      const leadNote = track.lead[(step / 2) % track.lead.length];
+      if (track.id === "trocco") playLead(t, leadNote, 0.22, "triangle", 0.07);
+      if (track.id === "letter") playLead(t, leadNote, 0.85, "sine", 0.055);
+    }
   }
 
   function bgmTick() {
@@ -935,15 +1017,16 @@
 
   function desiredTrack() {
     if (state.phase === "timeout" || state.timeoutHome) return "fail";
+    if (state.screen === "letter") return "letter";
     if (
       state.screen === "stage1clear" ||
       state.screen === "stage2clear" ||
-      state.screen === "clear" ||
-      state.screen === "letter"
+      state.screen === "clear"
     ) {
       return "clear";
     }
     if (state.screen !== "quiz") return "menu";
+    if (state.stage === "trocco") return "trocco";
     if (state.stage === "bomber") return "bomber";
     if (state.stage === "tours" && state.toursIndex === RUN_SIZE - 1) return "rush";
     return "stage";
