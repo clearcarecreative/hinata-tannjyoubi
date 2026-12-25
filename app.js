@@ -2183,7 +2183,7 @@
     if (requestTroccoTiltPermission.pending) return requestTroccoTiltPermission.pending;
     troccoTilt.permissionAsked = true;
     try {
-      // iOS requires these calls to start inside the user-gesture turn.
+      // iOS only treats click / touchend / pointerup as a tap. Touch pointerdown is not a gesture.
       const orientationRequest = needsOrientation
         ? DeviceOrientationEvent.requestPermission()
         : Promise.resolve("granted");
@@ -2204,12 +2204,13 @@
           return true;
         }
         troccoTilt.permissionGranted = false;
-        troccoTilt.denied = true;
+        troccoTilt.denied = orientationResult === "denied";
         listenTroccoTilt();
         refreshTroccoTiltHint();
         return false;
       }).catch(() => {
         requestTroccoTiltPermission.pending = null;
+        troccoTilt.permissionGranted = false;
         listenTroccoTilt();
         refreshTroccoTiltHint();
         return false;
@@ -2222,7 +2223,15 @@
     }
   }
 
-  function armTroccoTiltFromGesture() {
+  function isTiltPermissionGesture(event) {
+    if (!event) return false;
+    if (event.type === "click" || event.type === "touchend") return true;
+    if (event.type === "pointerup") return event.pointerType !== "mouse";
+    return false;
+  }
+
+  function armTroccoTiltFromGesture(event) {
+    if (event && !isTiltPermissionGesture(event) && event.type !== "click") return;
     requestTroccoTiltPermission();
   }
 
@@ -3120,10 +3129,14 @@
   }
   window.addEventListener("pointerdown", unlockBgm);
   window.addEventListener("keydown", unlockBgm);
-  window.addEventListener("pointerdown", () => {
-    if (!troccoTiltNeedsPermission() || troccoTilt.permissionGranted || troccoTilt.denied) return;
-    armTroccoTiltFromGesture();
-  }, true);
+  const retryTiltPermissionFromTap = (event) => {
+    if (!isTiltPermissionGesture(event)) return;
+    if (!troccoTiltNeedsPermission() || troccoTilt.permissionGranted) return;
+    armTroccoTiltFromGesture(event);
+  };
+  window.addEventListener("click", retryTiltPermissionFromTap, true);
+  window.addEventListener("touchend", retryTiltPermissionFromTap, true);
+  window.addEventListener("pointerup", retryTiltPermissionFromTap, true);
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
