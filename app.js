@@ -73,6 +73,7 @@
     letterBack: document.getElementById("btn-letter-back"),
     pause: document.getElementById("btn-pause"),
     resume: document.getElementById("btn-resume"),
+    retry: document.getElementById("btn-retry"),
     resumeOverlay: document.getElementById("btn-resume-overlay"),
     end: document.getElementById("btn-end"),
     endOverlay: document.getElementById("btn-end-overlay"),
@@ -1092,6 +1093,7 @@
     const inQuiz = state.screen === "quiz";
     els.pause.disabled = !inQuiz || state.paused;
     els.resume.disabled = !inQuiz || !state.paused;
+    if (els.retry) els.retry.disabled = !inQuiz || state.timeoutHome || state.phase === "timeout";
     els.end.disabled = !inQuiz;
     if (els.resumeOverlay) els.resumeOverlay.disabled = !inQuiz || !state.paused;
     if (els.endOverlay) els.endOverlay.disabled = !inQuiz;
@@ -2431,6 +2433,56 @@
     saveState();
   }
 
+  function retryCurrentStage() {
+    if (state.screen !== "quiz") return;
+    if (state.timeoutHome || state.phase === "timeout") return;
+    const stage = state.stage;
+    if (stage !== "tours" && stage !== "bomber" && stage !== "trocco") return;
+
+    clearTimeout(checkTimer);
+    clearTimeout(failAnswerTimer);
+    clearTimeout(bannerTimer);
+    clearTimeout(scheduleTroccoAdvance.timer);
+    if (showTroccoTelop.timer) clearTimeout(showTroccoTelop.timer);
+    hideFailAnswer();
+    els.flash.hidden = true;
+    els.pauseOverlay.hidden = true;
+    els.confirmOverlay.hidden = true;
+    if (els.banner) els.banner.hidden = true;
+    confirmAction = null;
+    confirmHeldPause = false;
+    state.paused = false;
+    state.pendingRetry = false;
+    state.correctPending = false;
+    state.timeoutHome = false;
+    state.checkStep = 0;
+    state.lastCorrect = false;
+    state.timeUp = false;
+    if (window.DogSigns) window.DogSigns.setPaused(false);
+    els.input.value = "";
+
+    if (stage === "tours") {
+      state.toursQueue = shuffleQuestionIds();
+      state.toursIndex = 0;
+      state.usedIds = [];
+      state.cycleIds = [];
+      state.score = 0;
+      state.answered = 0;
+      state.currentId = null;
+      state.remainingMs = TOURS_MS;
+      state.countdownMs = 0;
+      state.phase = "answer";
+      startToursQuestion();
+    } else if (stage === "bomber") {
+      startBomber();
+    } else {
+      startTrocco();
+    }
+    startLoop();
+    syncBgm();
+    saveState();
+  }
+
   function askConfirm(text, action) {
     confirmAction = action;
     els.confirmText.textContent = text;
@@ -2768,6 +2820,12 @@
   };
   els.end.addEventListener("click", askEnd);
   els.endOverlay.addEventListener("click", askEnd);
+  if (els.retry) {
+    els.retry.addEventListener("click", () => {
+      if (isPortraitView()) return;
+      retryCurrentStage();
+    });
+  }
   if (els.replay) {
     els.replay.addEventListener("click", () => {
       if (isPortraitView()) return;

@@ -1436,6 +1436,9 @@ body[data-room="dog"] .chip {
   font-size: 0.72rem;
   border-radius: 999px;
 }
+body[data-room="dog"] .play-controls {
+  flex-wrap: nowrap;
+}
 body[data-room="dog"] .chip.is-on {
   background: #e23b4a;
   color: #fff;
@@ -2397,6 +2400,9 @@ body[data-stage="bomber"] .timer-fixed {
   min-height: 26px;
   padding: 0 7px;
   font-size: 0.72rem;
+}
+body[data-stage="bomber"] .play-controls {
+  flex-wrap: nowrap;
 }
 body[data-stage="bomber"] .volume input { width: 52px; }
 
